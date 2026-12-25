@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Domino Wonderland · Hello 2027</title>
-<meta name="claude:search" content="Domino Wonderland New Year Edition: five short 3D domino chain reactions for phones, ending with a field of dominoes that falls to reveal 2027 and a Happy New Year greeting.">
-<meta name="description" content="Tap one domino. Five little chain reactions, and the last one says Happy New Year 2027.">
+<meta name="claude:search" content="Domino Wonderland New Year Edition: 24 short 3D domino chain reactions for phones (classic chains, music, machines, pictures), ending with a field of dominoes that falls to reveal 2027 and a Happy New Year greeting.">
+<meta name="description" content="Tap one domino. Songs, machines and pictures made of falling dominoes, and the last one says Happy New Year 2027.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Domino Wonderland · Hello 2027">
-<meta property="og:description" content="Tap one domino. Five little chain reactions, and the last one says Happy New Year.">
+<meta property="og:description" content="Tap one domino. Songs, machines and pictures made of falling dominoes, and the last one says Happy New Year.">
 <meta property="og:image" content="https://ssttmkkw-hue.github.io/domino-2027/share.jpg">
 <meta itemprop="name" content="Domino Wonderland · Hello 2027">
-<meta itemprop="description" content="Tap one domino. Five little chain reactions, and the last one says Happy New Year.">
+<meta itemprop="description" content="Tap one domino. Songs, machines and pictures made of falling dominoes, and the last one says Happy New Year.">
 <meta itemprop="image" content="https://ssttmkkw-hue.github.io/domino-2027/share.jpg">
 <meta name="theme-color" content="#15111f">
 <meta name="format-detection" content="telephone=no">
@@ -32,13 +32,21 @@
 </div>
 
 <header class="top">
-  <div class="title">
+  <button id="btnLevels" class="title" aria-haspopup="dialog" aria-controls="picker">
     <span id="lvNum" class="eyebrow"></span>
     <b id="sceneName"></b>
-    <nav id="dots" class="dots" aria-label="Levels"></nav>
-  </div>
+    <span id="lvAll" class="all"></span>
+  </button>
   <button id="btnSound" class="round" aria-label="Sound"></button>
 </header>
+
+<section id="picker" class="picker" role="dialog" aria-modal="true" hidden>
+  <header>
+    <h2 id="pickTitle"></h2>
+    <button id="pickClose" class="round" aria-label="Close"></button>
+  </header>
+  <div id="pickList" class="list"></div>
+</section>
 
 <div id="greet" class="greet" hidden><span id="greetText"></span></div>
 <div id="hint" class="hint" role="status"></div>

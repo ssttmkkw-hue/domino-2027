@@ -1,8 +1,17 @@
 # Domino Wonderland · Hello 2027
 
-An eight-level 3D domino toy for phones (portrait first). Tap one domino and watch; the last level falls to reveal a pixel picture of "2027 新年快乐".
+A 3D domino toy for phones (portrait first) with 24 short levels. Tap one domino and watch; the last level falls to reveal a pixel picture of "2027 新年快乐".
 
-Levels: Wooden Symphony, 新年好 (Happy New Year Song), Rainbow Cascade, Crystal Melody, Jingle Bells, Mechanical Wonderland, Ode to Joy, Hello 2027 (Auld Lang Syne). All tunes are traditional or long out of copyright. The 11×11 characters in the final picture follow the WenQuanYi bitmap font.
+The title pill at the top left opens the level list. Levels are grouped, and "Next" walks through them in this order:
+
+| Group | Levels |
+| --- | --- |
+| Chain reactions 经典连锁 | Wooden Symphony 木质交响 · Rainbow Cascade 彩虹瀑布 · Spiral Galaxy 螺旋银河 · Lotus Bloom 莲花绽放 · Blossom Tree 樱花树 |
+| Music 音乐 | 新年好 · Crystal Melody 水晶旋律 · Jingle Bells 铃儿响叮当 · Ode to Joy 欢乐颂 · Jasmine Flower 茉莉花 (squared spiral) · Twinkle, Twinkle 小星星 (star-shaped spiral) · Two Tigers Round 两只老虎·轮唱 (two voices on one spiral, the second four bars late) · Call and Response 一问一答 |
+| Machines 连锁机关 | Mechanical Wonderland 机械奇境 · Giant Steps 巨人的脚步 · Glass Gallery 玻璃画廊 · Tiny Planet 小小星球 · Fireworks Show 烟花大会 (launch tubes along the fuse) |
+| Words and pictures 字与图案 | Pixel Reveal 像素画 (a different picture on each replay) · 福到 (opens from both top corners) · 窗花·羊年大吉 (four panes, one character each) · City Lights 万家灯火 · Paint Trails 彩绘轨迹 · Hello 2027 你好 2027 |
+
+All tunes are traditional or long out of copyright. The characters in the pictures follow the WenQuanYi bitmap font (11 px and 16 px).
 
 Play: https://ssttmkkw-hue.github.io/domino-2027/
 
@@ -26,6 +35,6 @@ The build script takes the site address as its argument and writes it into the s
 ## Notes
 
 - Sound starts after the first tap (a browser and WeChat rule).
-- `?level=3` opens a level directly.
+- `?level=3` or `?level=jasmine` opens a level directly (ids are in `js/scenes/levels.js`, `ORDER`). To drop a level, delete its id from `ORDER`.
 - Sharing a card in WeChat: open the page inside WeChat, tap "···" at the top right, then "Send to Chat". A link pasted into a chat stays a plain link.
 - WeChat caches share information; add `?v=2` to the address after changing the title, description or thumbnail.

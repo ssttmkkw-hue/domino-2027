@@ -220,17 +220,21 @@ export class Env {
     this.moteMat.uniforms.uSize.value = m[2]; this.moteMat.uniforms.uMode.value = { dust: 0, petal: 1, rise: 2, firefly: 3, snow: 4 }[m[3]] || 0;
     this.envDirty = true;
     this.apply();
-    const bare = !!(G.def && G.def.noGround); this.props.visible = !bare; if (bare) this.ground.visible = false;
+    const bare = !!(G.def && G.def.noGround); this.props.visible = !bare && !(G.def && G.def.noProps); if (bare) this.ground.visible = false;
     G.emit('env', id);
   }
 
+  dirOf(c) { const d = this.G.def && this.G.def.sunDir; return d ? new THREE.Vector3(...d).normalize() : c.dir; }
+
   apply() {
     const c = this.cur, G = this.G, u = this.sky.material.uniforms;
-    u.uTop.value.copy(c.top); u.uHor.value.copy(c.hor); u.uBot.value.copy(c.bot); u.uStars.value = c.stars; u.uSun.value.copy(c.dir); u.uSunCol.value.copy(c.sun).multiplyScalar(Math.min(1, c.sunI / 3));
+    // a level may ask for its own light direction (sun, sky glow and reflections follow it)
+    const dir = this.dirOf(c);
+    u.uTop.value.copy(c.top); u.uHor.value.copy(c.hor); u.uBot.value.copy(c.bot); u.uStars.value = c.stars; u.uSun.value.copy(dir); u.uSunCol.value.copy(c.sun).multiplyScalar(Math.min(1, c.sunI / 3));
     G.scene.fog.color.copy(c.fog); G.scene.fog.density = c.fogD;
-    G.sun.color.copy(c.sun); G.sun.intensity = c.sunI; G.sunDir.copy(c.dir);
+    G.sun.color.copy(c.sun); G.sun.intensity = c.sunI; G.sunDir.copy(dir);
     G.hemi.color.copy(c.hs); G.hemi.groundColor.copy(c.hg); G.hemi.intensity = c.hI;
-    G.fill.color.copy(c.fillC); G.fill.intensity = c.fillI; G.fill.position.set(-c.dir.x, 0.6, -c.dir.z);
+    G.fill.color.copy(c.fillC); G.fill.intensity = c.fillI; G.fill.position.set(-dir.x, 0.6, -dir.z);
     G.bloom.strength = G.qLevel >= 2 ? 0 : c.bloom; G.bloom.threshold = c.thr; G.bloom.radius = 0.4;
     G.renderer.toneMappingExposure = c.exp; G.scene.environmentIntensity = c.ibl;
     this.gmat.color.copy(c.gcol); this.gmat.roughness = c.rough;
@@ -265,8 +269,9 @@ export class Env {
     const s = new THREE.Scene();
     const sky = new THREE.Mesh(this.sky.geometry, this.sky.material); sky.scale.setScalar(50); s.add(sky);
     const box = (col, i, x, y, z, sx, sy) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(sx, sy), new THREE.MeshBasicMaterial({ color: C(col).multiplyScalar(i), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
-    box(c.sun, 3.2 * Math.min(1.2, c.sunI / 2.6 + 0.25), c.dir.x * 20, c.dir.y * 20, c.dir.z * 20, 14, 14);
-    box(c.fillC, 1.4, -c.dir.x * 22, 9, -c.dir.z * 22, 16, 9);
+    const sd = this.dirOf(c);
+    box(c.sun, 3.2 * Math.min(1.2, c.sunI / 2.6 + 0.25), sd.x * 20, sd.y * 20, sd.z * 20, 14, 14);
+    box(c.fillC, 1.4, -sd.x * 22, 9, -sd.z * 22, 16, 9);
     box(c.hs, 1.0, 0, 24, 0, 24, 24);
     const old = this.envRT;
     const pos = this.sky.position.clone(); const u = this.sky.material.uniforms.uStars.value; this.sky.material.uniforms.uStars.value = 0;

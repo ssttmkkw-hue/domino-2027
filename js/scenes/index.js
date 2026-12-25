@@ -1,1 +1,1 @@
-export { LEVELS } from './levels.js';
+export { LEVELS, CATS } from './levels.js';

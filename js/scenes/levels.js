@@ -3,6 +3,10 @@ import * as P from '../paths.js';
 import { spectacles } from './spectacles.js';
 import { machines } from './machines.js';
 import { music, assign, playChord } from './music.js';
+import { pictures } from './pictures.js';
+import { lab } from './lab.js';
+import { impossible } from './impossible.js';
+import { wonders } from './wonders.js';
 
 const PI = Math.PI, TAU = PI * 2, PENTA = [0, 2, 4, 7, 9];
 const from = (list, id) => list.find(s => s.id === id);
@@ -29,13 +33,30 @@ const ALS = {
   notes: [[0, 2], [55, 2], [60, 3], [60, 1], [60, 2], [64, 2], [62, 3], [60, 1], [62, 2], [64, 2], [60, 3], [60, 1], [64, 2], [67, 2], [69, 6], [69, 2], ...ALS_T, [60, 6], [69, 2], ...ALS_T, [60, 8]],
   chords: [C, C, C, Gs, Gs, C, C, F, F, C, C, Gs, Gs, Am, F, C, C, C, C, Gs, Gs, Am, F, C, C],
 };
+// "茉莉花" (Jasmine Flower, Jiangsu folk song)
+const MLH = {
+  notes: [[64, 2], [64, 1], [67, 1], [69, 1], [72, 1], [72, 1], [69, 1], [67, 2], [67, 1], [69, 1], [67, 4],
+    [67, 2], [67, 2], [67, 2], [64, 1], [67, 1], [69, 2], [69, 2], [67, 4],
+    [64, 2], [62, 1], [64, 1], [67, 2], [64, 1], [62, 1], [60, 2], [60, 1], [62, 1], [60, 4],
+    [64, 1], [62, 1], [60, 1], [64, 1], [62, 3], [64, 1], [67, 2], [69, 1], [72, 1], [67, 4],
+    [62, 2], [64, 1], [67, 1], [62, 1], [64, 1], [60, 1], [57, 1], [55, 4], [57, 2], [60, 2],
+    [62, 3], [64, 1], [60, 1], [62, 1], [60, 1], [57, 1], [55, 8]],
+  chords: [C, C, C, F, C, C, Gs, C, Gs, Gs, Gs, C],
+};
+// "Twinkle, Twinkle, Little Star" (the French tune "Ah! vous dirai-je, maman"). Steps here are quarter notes.
+const TW_A = [[60, 1], [60, 1], [67, 1], [67, 1], [69, 1], [69, 1], [67, 2], [65, 1], [65, 1], [64, 1], [64, 1], [62, 1], [62, 1], [60, 2]];
+const TW_B = [[67, 1], [67, 1], [65, 1], [65, 1], [64, 1], [64, 1], [62, 2]];
+const TW = { notes: [...TW_A, ...TW_B, ...TW_B, ...TW_A], chords: [C, F, F, Gs, C, Gs, C, Gs, C, F, F, C] };
+// "Frère Jacques" (两只老虎), a round
+const TG = [[60, 2], [62, 2], [64, 2], [60, 2], [60, 2], [62, 2], [64, 2], [60, 2], [64, 2], [65, 2], [67, 4], [64, 2], [65, 2], [67, 4],
+  [67, 1], [69, 1], [67, 1], [65, 1], [64, 2], [60, 2], [67, 1], [69, 1], [67, 1], [65, 1], [64, 2], [60, 2], [60, 2], [55, 2], [60, 4], [60, 2], [55, 2], [60, 4]];
 const steps = mel => mel.notes.reduce((s, q) => s + q[1], 0);
 
 // ---------- path shapes ----------
 // a five-petalled blossom drawn as one line that winds inward
-function blossom(turns, { r0 = 2.4, gap = 2.1, k = 0.11, lobes = 5 } = {}) {
+function blossom(turns, { r0 = 2.4, gap = 2.1, k = 0.11, lobes = 5, sharp = 0 } = {}) {
   const pts = [], n = Math.ceil(turns * 150);
-  for (let i = 0; i <= n; i++) { const th = (1 - i / n) * turns * TAU, rb = r0 + gap * th / TAU, r = rb * (1 + k * Math.min(1, th / 3) * Math.sin(lobes * th)); pts.push([Math.cos(th) * r, Math.sin(th) * r]); }
+  for (let i = 0; i <= n; i++) { const th = (1 - i / n) * turns * TAU, rb = r0 + gap * th / TAU, r = rb * (1 + k * Math.min(1, th / 3) * (Math.sin(lobes * th) - sharp * Math.sin(3 * lobes * th))); pts.push([Math.cos(th) * r, Math.sin(th) * r]); }
   return pts;
 }
 // a fir tree: rows that widen toward the bottom, joined by half circles
@@ -54,6 +75,17 @@ function twin(sMax, { rIn = 1.8, a = 0.52 } = {}) {
   const arm = [], n = Math.ceil(sMax * 30), h = rIn / 2;
   for (let i = 0; i <= n; i++) { const s = sMax * i / n, r = rIn + a * s; arm.push([Math.cos(s) * r, Math.sin(s) * r]); }
   return P.concat(arm.map(([x, z]) => [-x, -z]).reverse(), P.arc(-h, 0, h, PI, 0), P.arc(h, 0, h, PI, TAU), arm);
+}
+// a squared spiral with rounded corners, like the Chinese meander pattern; taller than wide for portrait screens
+function meander(a, { p = 1.8, ratio = 0.66, rc = 1 } = {}) {
+  let x0 = -a, x1 = a, z0 = -a * ratio, z1 = a * ratio; const m = 2 * rc + 0.4, v = [[x0, z1], [x0, z0], [x1, z0], [x1, z1]];
+  for (;;) {
+    x0 += p; if (x1 - x0 < m) break; v.push([x0, z1]);
+    z0 += p; if (z1 - z0 < m) break; v.push([x0, z0]);
+    x1 -= p; if (x1 - x0 < m) break; v.push([x1, z0]);
+    z1 -= p; if (z1 - z0 < m) break; v.push([x1, z1]);
+  }
+  return rounded(v, rc);
 }
 // choose the shape parameter so the line holds exactly the song
 function fitLen(make, len, lo, hi) {
@@ -95,7 +127,8 @@ function song(o) {
   return {
     quiet: 0.35, melody: false, hint: 'tap', key: 60 + (o.tr || 0), ...o,
     build(B, G) {
-      const T = G.THREE, n = steps(o.mel) * o.per, pts = o.shape((n - 1) * 0.6);
+      const T = G.THREE, n = steps(o.mel) * o.per, L = (n - 1) * 0.6; let pts = o.shape(L + (o.slack || 0));
+      if (P.length(pts) > L + 0.2) pts = tail(pts, L);
       const sam = P.resample(pts, 0.6, { fit: true }), [n0, n1] = o.notes || ['#fff', '#fff'], c0 = new T.Color(n0), c1 = new T.Color(n1);
       assign(G, B, sam, o.mel, { per: o.per, bar: o.bar || 4, off: o.off || 0, tr: o.tr || 0, timbre: o.timbre, mute: o.mute, pal: o.pal ? o.pal(G) : t => c0.clone().lerp(c1, (t * 3) % 1) });
       return { bounds: boundsOf(pts) };
@@ -128,7 +161,7 @@ function picture(T, W, H, RA, GAP, rng) {
   return px;
 }
 
-export const LEVELS = [
+const BASE = [
   {
     ...terraces, id: 'wood', name: 'Wooden Symphony', zh: '木质交响', env: 'workshop', style: 'wood', step0: '#f0d9b0', step1: '#c79a66',
     melody: false, key: 60, cam: { pitch: 0.74, follow: 13, followPitch: 0.6, radial: [0, 0], y: 1.2, zoom: 0.9 }, hint: 'tap',
@@ -241,3 +274,203 @@ export const LEVELS = [
     },
   },
 ];
+
+// ---------- 16 x 16 characters for the picture levels (after the WenQuanYi bitmap font) ----------
+const HAN16 = {
+  福: ['0100000000000000', '0010001111111110', '0010000000000000', '1111100111111100', '0001000100000100', '0001000100000100', '0010000111111100', '0011000000000000', '0110101111111110', '1010101000100010', '0010001000100010', '0010001111111110', '0010001000100010', '0010001000100010', '0010001111111110', '0010001000000010'],
+  羊: ['0000100000100000', '0000010000100000', '0000010001000000', '0111111111111100', '0000000100000000', '0000000100000000', '0000000100000000', '0011111111111000', '0000000100000000', '0000000100000000', '0000000100000000', '1111111111111110', '0000000100000000', '0000000100000000', '0000000100000000', '0000000100000000'],
+  年: ['0001000000000000', '0001000000000000', '0001111111111100', '0010000010000000', '0010000010000000', '0100000010000000', '0001111111111000', '0001000010000000', '0001000010000000', '0001000010000000', '1111111111111110', '0000000010000000', '0000000010000000', '0000000010000000', '0000000010000000', '0000000010000000'],
+  大: ['0000000100000000', '0000000100000000', '0000000100000000', '0000000100000000', '0000000100000000', '1111111111111110', '0000000100000000', '0000000100000000', '0000001010000000', '0000001010000000', '0000010001000000', '0000010001000000', '0000100000100000', '0001000000010000', '0010000000001000', '1100000000000110'],
+  吉: ['0000000100000000', '0000000100000000', '0000000100000000', '1111111111111110', '0000000100000000', '0000000100000000', '0000000100000000', '0011111111111000', '0000000000000000', '0000000000000000', '0001111111110000', '0001000000010000', '0001000000010000', '0001000000010000', '0001111111110000', '0001000000010000'],
+};
+
+const EXTRA = [
+  // ---- music ----
+  song({
+    id: 'jasmine', name: 'Jasmine Flower', zh: '茉莉花', env: 'garden', style: 'ceramic', mel: MLH, per: 3, bar: 8, tr: 0, timbre: 'pluck',
+    mute: '#f4f1e8', notes: ['#2f9e7c', '#9fe3c4'], slack: 6, shape: len => fitLen(meander, len, 5, 16),
+    cam: { pitch: 0.8, follow: 14, followPitch: 0.68, radial: [0, 0] },
+  }),
+  song({
+    id: 'twinkle', name: 'Twinkle, Twinkle', zh: '小星星', env: 'night', style: 'crystal', mel: TW, per: 5, bar: 4, tr: 0, timbre: 'bell', quiet: 0.3,
+    mute: '#5c6cae', notes: ['#ffe27a', '#fff6c8'], shape: len => fitLen(t => blossom(t, { k: 0.17, gap: 2.5, sharp: 0.111 }), len, 2, 6),
+    cam: { pitch: 0.8, follow: 14, followPitch: 0.7, radial: [0, 0] },
+  }),
+  {
+    id: 'tigers', name: 'Two Tigers Round', zh: '两只老虎·轮唱', env: 'island', style: 'wood', quiet: 0.35, melody: false, key: 60, hint: 'tap',
+    cam: { pitch: 1.0, follow: false, spin: 0.5, zoom: 0.86 },
+    build(B, G) {
+      // Two voices leave one fork on neighbouring tracks of the same spiral. The outer voice waits four bars, then sings the same tune.
+      const T = G.THREE, per = 2, p = 3.3, R0 = 9.5, sp = 0.6, ang = 0.66;
+      const track = (r0, n) => {
+        const S = [R0 + p / 4, -1.07], st = [r0, 0], dl = Math.hypot(st[0] - S[0], st[1] - S[1]), first = [S[0] + (st[0] - S[0]) / dl * 0.5, S[1] + (st[1] - S[1]) / dl * 0.5];
+        const make = r1 => P.concat([first, st], P.spiral(0, 0, r0, r1, (r0 - r1) / p, 0, 1));
+        let lo = 1.2, hi = r0 - 0.5; for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (P.length(make(mid)) > (n - 1) * sp) lo = mid; else hi = mid; }
+        return make((lo + hi) / 2);
+      };
+      const pa = track(R0, 64 * per), pb = track(R0 + p / 2, 96 * per), dark = new T.Color('#4f2e16'), dark2 = new T.Color('#7a4a1e');
+      for (let i = 5; i >= 0; i--) B.domino(R0 + p / 4, -1.07 - i * 0.55, PI / 2, { color: '#fff3d6', starter: i === 5 });
+      assign(G, B, P.resample(pa, sp, { fit: true }), { notes: TG, chords: [C, C, C, Gs, C, C, Gs, C] }, { per, bar: 8, timbre: 'marimba', mute: '#ff9f43', pal: () => dark.clone(), starter: false });
+      assign(G, B, P.resample(pb, sp, { fit: true }), { notes: [[0, 32], ...TG], chords: [] }, { per, bar: 8, timbre: 'kalimba', mute: '#ffd36b', pal: () => dark2.clone(), starter: false });
+      return { bounds: boundsOf([...pa, ...pb, [R0 + p / 4, -4.4]]) };
+    },
+    onHit: playChord,
+  },
+  { ...from(music, 'callresponse'), zh: '一问一答', hint: 'tap' },
+
+  // ---- machines ----
+  { ...from(lab, 'giant'), zh: '巨人的脚步', hint: 'tap' },
+  { ...from(lab, 'gallery'), zh: '玻璃画廊', hint: 'tap' },
+  { ...from(impossible, 'planet'), zh: '小小星球', hint: 'tap' },
+  {
+    id: 'fireworks', name: 'Fireworks Show', zh: '烟花大会', env: 'eve', style: 'ceramic', quiet: 0.5, key: 62, hint: 'tap', doneDelay: 2.4,
+    cam: { pitch: 0.3, yaw: 0, follow: false, spin: 0, y: 5.6, zoom: 0.9 },
+    build(B, G) {
+      // The fuse climbs the field in long rows and every launch tube it passes sends a rocket up.
+      // The camera stays low and still: field in the lower half of a tall screen, sky above it.
+      const T = G.THREE, pts = P.xform(tree(6.2, { n: 6, gap: 2.1, w0: 6.2 }), { rot: PI }), c0 = new T.Color('#d8334a'), c1 = new T.Color('#ffc857');
+      const run = B.run(pts, { spacing: 0.55, starter: true, color: u => c0.clone().lerp(c1, u) });
+      let k = 0;
+      run.forEach((e, i) => {
+        if (i % 11 !== 6 || Math.abs(Math.cos(e.h)) > 0.2) return;
+        e.tube = k; e.note = 62 + 12 * Math.floor(k / 5) + PENTA[k % 5] - 12; e.timbre = 'bell'; k++;
+        B.slab(e.x0 - 0.95, 0.4, e.z0, 0.4, 0.8, 0.4, { color: '#2c2238' });
+        B.slab(e.x0 - 0.95, 0.84, e.z0, 0.5, 0.08, 0.5, { color: '#ffc857' });
+      });
+      this.fin = false;
+      return { bounds: boundsOf(pts, 1.2) };
+    },
+    rocket(G, x, z, hue, top) {
+      for (let i = 0; i < 9; i++) G.after(i * 0.045, () => G.fx.emit(x, 0.9 + i * top / 9.5, z, 0, 2.5, 0, '#ffe2a0', 0.2, 0.4, 1, 1));
+      G.audio.one('whoosh', 0.18, 1.5, x, 1, z);
+      G.after(0.45, () => {
+        const T = G.THREE, c1 = new T.Color().setHSL(hue, 0.95, 0.6), c2 = new T.Color().setHSL((hue + 0.07) % 1, 0.9, 0.72);
+        G.fx.burst(x, top, z, { n: 110, speed: 9.5, colors: ['#' + c1.getHexString(), '#' + c1.getHexString(), '#' + c2.getHexString(), '#fff4d8'], size: 0.4, life: 1.7, grav: 3.6, drag: 1.5 });
+        G.audio.one('pop', 0.5, 0.6 + Math.random() * 0.5, x, top, z); G.audio.one('sparkle', 0.2, 0.9 + Math.random() * 0.3, x, top, z);
+      });
+    },
+    onHit(e, G) { if (e.tube != null) this.rocket(G, e.x - 0.95, e.z, (e.tube * 0.19) % 1, 7 + (e.tube % 3) * 1.4 + Math.random()); },
+    onFall(e, G) {
+      if (this.fin || G.fallen < G.total) return;
+      this.fin = true;
+      for (let i = 0; i < 9; i++) G.after(0.3 + i * 0.24, () => this.rocket(G, e.x - 3 - Math.random() * 9, (Math.random() - 0.5) * 11, Math.random(), 7 + Math.random() * 4));
+      [0, 4, 7, 12, 16].forEach((s, i) => G.after(0.5 + i * 0.14, () => G.audio.note(62 + s, 'bell', 0.4 - i * 0.04)));
+    },
+  },
+
+  // ---- pictures ----
+  {
+    ...from(pictures, 'reveal'), zh: '像素画', hint: 'tap', reseed: true,   // a different picture every time it is replayed
+    cam: { pitch: 0.6, yaw: 0, follow: false, runPitch: 1.3, finish: 'top', topPitch: 1.45, spin: 0, zoom: 0.94 },
+    build(B, G, rng) {
+      const res = from(pictures, 'reveal').build.call(this, B, G, rng), s = G.starters.pop();
+      // a short run-up, so the first feeder is tipped by a domino and not by the tap itself
+      s.starter = false;
+      for (let k = 1; k <= 4; k++) B.domino(s.x0 - k * 0.39, s.z0 + k * 0.39, -PI / 4, { color: '#ffcf6b', starter: k === 4 });
+      return res;
+    },
+  },
+  {
+    id: 'fu', name: 'Good Fortune', zh: '福到', env: 'lunar', style: 'ceramic', quiet: 0.45, melody: false, key: 62, hint: 'tap', doneDelay: 2.2,
+    cam: { pitch: 1.0, yaw: 0, follow: false, runPitch: 1.42, finish: 'top', topPitch: 1.46, spin: 0 },
+    build(B, G, rng) {
+      // A red square with a gold 福. The chain forks at the top and enters at both upper corners, so the picture opens like a curtain.
+      const T = G.THREE, n = 36, dz = 0.56, dx = 0.5, x0 = -n * dx / 2 + 2.6, z0 = (n - 1) * dz / 2, q = 0.354, r = 1.3, ang = 0.66, ca = Math.cos(ang), sa = Math.sin(ang);
+      const bg0 = new T.Color('#c9282c'), bg1 = new T.Color('#a01b2e'), g0 = new T.Color('#ffe9a8'), g1 = new T.Color('#ffc24f'), glyph = HAN16.福;
+      for (let col = 0; col < n; col++) for (let row = 0; row < n; row++) {
+        const edge = row === 0 || col === 0 || row === n - 1 || col === n - 1, on = !edge && (glyph[(row - 2) >> 1] || '')[(col - 3) >> 1] === '1' && row >= 2 && col >= 3;
+        const c = on ? g0.clone().lerp(g1, row / n) : edge ? new T.Color('#f0b93f') : bg0.clone().lerp(bg1, row / n).offsetHSL(0, 0, (rng() - 0.5) * 0.025);
+        B.domino(x0 + row * dx, z0 - col * dz, 0, { color: '#f6efe3', color2: c }).field = true;
+      }
+      const fx = x0 - 0.52, gold = '#ffcf6b';
+      for (let k = 0; k < n / 2; k++) {
+        const a = B.domino(fx, z0 - k * dz, -PI / 4, { color: gold }), b = B.domino(fx, -z0 + k * dz, PI / 4, { color: gold });
+        a.feed = b.feed = k;
+        if (k % 3 === 0) { a.note = 62 + PENTA[(k / 3) % 5] + 12 * Math.floor(k / 15); b.note = a.note - 12; a.timbre = b.timbre = 'bell'; }
+      }
+      // fork above the top edge; each arm runs out to a corner and curls into the first feeder
+      const CL = [fx - q - 0.707 * r, z0 + q - 0.707 * r], xT = CL[0] - r, Rm = 1.5, Sx = xT - 1.2 * ca - Rm * (1 - sa);
+      const A1 = [Sx + 0.5 * ca, 0.5 * sa], A2 = [Sx + 1.2 * ca, 1.2 * sa], Cc = [A2[0] - Rm * sa, A2[1] + Rm * ca];
+      const arm = P.concat([A1, A2], P.arc(Cc[0], Cc[1], Rm, ang - PI / 2, 0), [[xT, CL[1]]], P.arc(CL[0], CL[1], r, PI, PI / 4));
+      B.run(arm, { spacing: 0.6, color: gold });
+      B.run(arm.map(([x, z]) => [x, -z]), { spacing: 0.6, color: gold });
+      const lead = B.run(P.line(Sx - 7.7, 0, Sx, 0), { spacing: 0.55, starter: true, color: u => new T.Color('#d8334a').lerp(new T.Color(gold), u) });
+      lead.forEach((e, i) => { if (i % 2 === 0) { const d = 9 - i / 2; e.note = 62 + 12 * Math.floor(d / 5) + PENTA[((d % 5) + 5) % 5]; e.timbre = 'bell'; } });
+      return { bounds: { cx: (Sx - 8 + x0 + n * dx + 1.2) / 2, cz: 0, r: 18, x0: Sx - 8.4, x1: x0 + n * dx + 1.4, z0: -z0 - 1.6, z1: z0 + 1.6, ymax: 1 } };
+    },
+    onHit(e, G) { if (e.feed === 0) { G.slowFx = 0.62; G.mark('reveal'); } },
+    onFall(e, G) { if (e.field && G.fallen >= G.total - 4) G.slowFx = 1; },
+  },
+  {
+    id: 'window', name: 'Paper-cut Window', zh: '窗花·羊年大吉', env: 'eve', sunDir: [0.7, 1, 0.7], style: 'ceramic', quiet: 0.42, melody: false, key: 62, hint: 'tap', doneDelay: 2.4,
+    cam: { pitch: 1.15, yaw: 0, follow: false, runPitch: 1.44, finish: 'top', topPitch: 1.46, spin: 0 },
+    build(B, G, rng) {
+      // Four panes around a cross. A ribbon runs once around the window; at each side it forks and tips one pane,
+      // and every pane falls outward, so the four characters appear one after another.
+      const T = G.THREE, n = 18, d = 0.56, a = 1.2, xf = 0.4, q = 0.354, ang = 0.66, ca = Math.cos(ang), sa = Math.sin(ang), Rm = 2, H = PI / 2;
+      const tf = j => { const A = PI - j * H, c = Math.cos(A), s = Math.sin(A); return (x, z, h = 0) => [x * c - z * s, -(x * s + z * c), -(h + A)]; };
+      const zs = a + (n - 1) * d, E = [xf - q, zs + d + q], Fk = [E[0] - ca * 2.15, E[1] + sa * 2.15];
+      const M1 = [Fk[0] + ca * 1.3, Fk[1] + sa * 1.3], Cm = [M1[0] + Rm * sa, M1[1] - Rm * ca], zO = Cm[1] + Rm;
+      const post = P.concat([[Fk[0] + ca * 0.5, Fk[1] + sa * 0.5], M1], P.arc(Cm[0], Cm[1], Rm, ang + H, H), rounded([[Cm[0], zO], [Fk[1], zO], [Fk[1], -Fk[0]]], 1.5));
+      const lead = rounded([[-zO, Cm[0] - 4], [-zO, Fk[1]], [Fk[0], Fk[1]]], 1.5);
+      const chars = { tl: HAN16.羊, tr: HAN16.年, bl: HAN16.大, br: HAN16.吉 }, bg0 = new T.Color('#b8232f'), bg1 = new T.Color('#8f1a3a'), g0 = new T.Color('#ffe9a8'), g1 = new T.Color('#ffc24f');
+      const ribbon = (pts, f, first) => {
+        const sam = P.resample(pts.map(([x, z]) => f(x, z).slice(0, 2)), 0.6, { fit: true });
+        sam.forEach((p, i) => {
+          const e = B.domino(p.x, p.z, p.h, { color: i % 3 === 0 ? '#ffd27a' : '#c2304a', starter: first && i === 0, s: i % 3 === 0 ? 1.06 : 0.94 });
+          if (i % 3 === 0) { const k = this.rn++; e.note = 62 + PENTA[[0, 2, 4, 2, 3, 4, 2, 1][k % 8]] + (k % 16 >= 8 ? 12 : 0); e.timbre = 'pluck'; e.soft = true; }
+        });
+      };
+      this.rn = 0;
+      ribbon(lead, tf(0), true);
+      for (let j = 0; j < 4; j++) {
+        const f = tf(j), cells = [];
+        // the short arm into this pane
+        for (let i = 0; i < 4; i++) { const [x, z, h] = f(Fk[0] + ca * (0.5 + i * 0.55), Fk[1] - sa * (0.5 + i * 0.55), i === 3 ? -PI / 4 : -ang); B.domino(x, z, h, { color: '#ffcf6b' }); }
+        for (let c = -1; c < n; c++) {
+          const [x, z, h] = f(xf, zs - c * d, -PI / 4), e = B.domino(x, z, h, { color: '#ffcf6b' }); e.feed = c + 1;
+          if ((c + 1) % 3 === 0) { e.note = 50 + PENTA[((c + 1) / 3) % 5] + 12 * Math.floor((c + 1) / 15) + j * 2; e.timbre = 'bell'; }
+        }
+        for (let c = 0; c < n; c++) for (let rr = 0; rr < n; rr++) cells.push(f(xf + 0.5 + rr * d, zs - c * d, 0));
+        let xm = 1e9, zM = -1e9, sx = 0, sz = 0;
+        for (const [x, z] of cells) { xm = Math.min(xm, x); zM = Math.max(zM, z); sx += x; sz += z; }
+        const glyph = chars[(sx < 0 ? 't' : 'b') + (sz > 0 ? 'l' : 'r')], hd = cells[0][2], fu = Math.round(-Math.sin(hd)), fv = Math.round(Math.cos(hd));
+        for (const [x, z, h] of cells) {
+          const u = Math.round((zM - z) / d) + fu - 1, v = Math.round((x - xm) / d) + fv - 1, on = (glyph[v] || '')[u] === '1';
+          B.domino(x, z, h, { color: '#f1ebdf', color2: on ? g0.clone().lerp(g1, v / 16) : bg0.clone().lerp(bg1, (x + 12) / 24).offsetHSL(0, 0, (rng() - 0.5) * 0.025) }).field = true;
+        }
+        if (j < 3) ribbon(post, f, false);
+      }
+      const R = zO + 1.2;
+      return { bounds: { cx: 0, cz: 0, r: R * 1.42, x0: -R, x1: R, z0: -R, z1: R, ymax: 1 } };
+    },
+    onHit(e, G) {
+      if (e.feed !== 0) return;
+      [0, 7, 12].forEach((s, i) => G.audio.note(38 + s, 'piano', 0.5 - i * 0.1, e.x, e.y, e.z));
+      G.fx.ring(e.x, 0.02, e.z, '#ffe2a0', 3.2); G.mark('pane');
+    },
+  },
+  { ...from(wonders, 'citylights'), zh: '万家灯火', hint: 'tap' },
+  { ...from(wonders, 'paint'), zh: '彩绘轨迹', hint: 'tap' },
+
+  // ---- classic chains ----
+  { ...from(spectacles, 'spiral'), id: 'galaxy', zh: '螺旋银河', hint: 'tap', cam: { pitch: 0.95, follow: false, spin: 1.4 } },
+  { ...from(spectacles, 'lotus'), zh: '莲花绽放', hint: 'tap', style: 'candy', env: 'candy' },
+  { ...from(spectacles, 'tree'), id: 'cherry', zh: '樱花树', hint: 'tap', seedBase: 1 },
+];
+
+// ---------- the catalogue: four groups, played in this order ----------
+export const CATS = [
+  { id: 'classic', name: 'Chain reactions', zh: '经典连锁' },
+  { id: 'music', name: 'Music', zh: '音乐' },
+  { id: 'machine', name: 'Machines', zh: '连锁机关' },
+  { id: 'picture', name: 'Words and pictures', zh: '字与图案' },
+];
+const ORDER = {
+  classic: ['wood', 'rainbow', 'galaxy', 'lotus', 'cherry'],
+  music: ['xinnian', 'crystal', 'jingle', 'joy', 'jasmine', 'twinkle', 'tigers', 'callresponse'],
+  machine: ['machine', 'giant', 'gallery', 'planet', 'fireworks'],
+  picture: ['reveal', 'fu', 'window', 'citylights', 'paint', 'hello'],
+};
+const ALL = [...BASE, ...EXTRA];
+export const LEVELS = CATS.flatMap(c => ORDER[c.id].map(id => ({ ...ALL.find(l => l.id === id), cat: c.id })));

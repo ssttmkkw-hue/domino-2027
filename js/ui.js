@@ -1,4 +1,4 @@
-// Interface for the New Year Edition: three big buttons, five dots, an end card and the share sheet.
+// Interface for the New Year Edition: three big buttons, a level picker, an end card and the share sheet.
 const $ = id => document.getElementById(id);
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICON = {
@@ -8,6 +8,8 @@ const ICON = {
   sound: svg('<path d="M4 9.500v5h3.500l4.500 4v-13l-4.500 4z"/><path d="M15.500 9a4 4 0 0 1 0 6"/><path d="M18 6.500a7.500 7.500 0 0 1 0 11"/>'),
   mute: svg('<path d="M4 9.500v5h3.500l4.500 4v-13l-4.500 4z"/><path d="M16 9.500l5 5M21 9.500l-5 5"/>'),
   next: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+  close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  grid: svg('<rect x="4.500" y="4.500" width="6" height="6" rx="1.500"/><rect x="13.500" y="4.500" width="6" height="6" rx="1.500"/><rect x="4.500" y="13.500" width="6" height="6" rx="1.500"/><rect x="13.500" y="13.500" width="6" height="6" rx="1.500"/>'),
   share: svg('<path d="M12 15V4M8 7.500L12 3.500l4 4"/><path d="M5 12v6.500A1.500 1.500 0 0 0 6.500 20h11a1.500 1.500 0 0 0 1.500-1.500V12"/>'),
 };
 const ZH = /^zh/i.test(navigator.language || '');
@@ -18,12 +20,13 @@ const TEXT = {
   wechat: ['Tap ··· at the top right, then “Send to Chat”.', '点击右上角「···」，选择「发送给朋友」。'],
   share: ['Share', '分享'], replay: ['Play again', '再玩一次'], close: ['Keep looking at the picture', '再看看这幅画'], copied: ['Link copied', '链接已复制'],
   slowOn: ['Slow motion on', '慢动作已开启'], slowOff: ['Normal speed', '恢复正常速度'], soundOn: ['Sound on', '声音已开启'], soundOff: ['Sound off', '已静音'],
-  title: ['Domino Wonderland · Hello 2027', '多米诺奇境 · 你好 2027'], desc: ['Tap one domino. Five little chain reactions, and the last one says Happy New Year.', '轻点一块骨牌，看五段连锁反应，最后一段送上新年祝福。'],
+  title: ['Domino Wonderland · Hello 2027', '多米诺奇境 · 你好 2027'], desc: ['Tap one domino. Songs, machines and pictures made of falling dominoes, and the last one says Happy New Year.', '轻点一块骨牌，看音乐、机关和图案一段段倒下，最后一关送上新年祝福。'],
+  levels: ['All levels', '全部关卡'], pick: ['Choose a level', '选择关卡'],
 };
 const t = k => TEXT[k][ZH ? 1 : 0];
 
 export function initUI(app, { audio }) {
-  const G = app.G, L = app.LEVELS, wechat = /MicroMessenger/i.test(navigator.userAgent);
+  const G = app.G, L = app.LEVELS, CATS = app.CATS, wechat = /MicroMessenger/i.test(navigator.userAgent);
   if (ZH) { document.documentElement.lang = 'zh-CN'; document.title = t('title'); }
   $('btnReset').innerHTML = ICON.again; $('btnPlay').innerHTML = ICON.play;
   $('endNext').innerHTML = `<span>${t('next')}</span>${ICON.next}`;
@@ -31,8 +34,29 @@ export function initUI(app, { audio }) {
   $('shareBtn').innerHTML = `${ICON.share}<span>${t('share')}</span>`; $('shareAgain').innerHTML = `${ICON.again}<span>${t('replay')}</span>`;
   if (wechat) { $('shareHow').hidden = false; $('shareHow').textContent = t('wechat'); $('shareBtn').hidden = true; }
 
-  const dots = $('dots');
-  L.forEach((lv, i) => { const b = document.createElement('button'); b.setAttribute('aria-label', (ZH ? lv.zh : lv.name)); b.addEventListener('click', () => { closeShare(); app.go(i); }); dots.append(b); });
+  // level picker: one sheet, grouped, two big buttons per row
+  const picker = $('picker'), list = $('pickList'), items = [];
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem('dw27seen') || '[]'); } catch (e) { /* storage may be unavailable */ }
+  $('lvAll').innerHTML = `${ICON.grid}<span>${t('levels')}</span>`; $('pickTitle').textContent = t('pick'); $('pickClose').innerHTML = ICON.close;
+  CATS.forEach(c => {
+    const h = document.createElement('h3'), g = document.createElement('div'), n = L.filter(l => l.cat === c.id).length;
+    h.innerHTML = `<span>${ZH ? c.zh : c.name}</span><i>${n}</i>`; g.className = 'grid';
+    L.forEach((lv, i) => {
+      if (lv.cat !== c.id) return;
+      const b = document.createElement('button');
+      b.innerHTML = `<i>${i + 1}</i><span>${ZH ? lv.zh : lv.name}</span>`;
+      b.addEventListener('click', () => { closePicker(); closeShare(); app.go(i); });
+      g.append(b); items[i] = b;
+    });
+    list.append(h, g);
+  });
+  const paint = () => items.forEach((b, i) => { b.classList.toggle('on', i === app.ix); b.classList.toggle('seen', seen.includes(L[i].id)); });
+  function closePicker() { picker.hidden = true; document.body.classList.remove('picking'); }
+  function openPicker() { paint(); picker.hidden = false; document.body.classList.add('picking'); const b = items[app.ix]; if (b && b.scrollIntoView) b.scrollIntoView({ block: 'center' }); }
+  $('btnLevels').addEventListener('click', openPicker);
+  $('pickClose').addEventListener('click', closePicker);
+  picker.addEventListener('click', e => { if (e.target === picker) closePicker(); });
 
   let toastT = 0;
   const toast = msg => { const el = $('toast'); el.textContent = msg; el.classList.add('on'); toastT = 2.2; };
@@ -55,7 +79,9 @@ export function initUI(app, { audio }) {
     try { await navigator.clipboard.writeText(url); toast(t('copied')); } catch (e) { toast(url); }
   });
   addEventListener('keydown', e => {
-    if (e.code === 'Space') { e.preventDefault(); app.playPause(); }
+    if (e.key === 'Escape') closePicker();
+    else if (!picker.hidden) return;
+    else if (e.code === 'Space') { e.preventDefault(); app.playPause(); }
     else if (e.key === 'r' || e.key === 'R') app.reset();
     else if (e.key === 'ArrowRight') app.next();
   });
@@ -71,14 +97,17 @@ export function initUI(app, { audio }) {
     if (st === 'ready') hint(t('tap')); else if (st !== 'intro') hint('');
   };
   for (const ev of ['ready', 'start', 'pause', 'rewindStart']) G.on(ev, sync);
-  G.on('done', () => { sync(); if (G.def.last) openShare(); });
+  G.on('done', () => {
+    sync(); if (G.def.last) openShare();
+    if (!seen.includes(G.def.id)) { seen.push(G.def.id); try { localStorage.setItem('dw27seen', JSON.stringify(seen)); } catch (e) { /* fine */ } }
+  });
   G.on('greet', () => { $('greet').hidden = ZH; });   // in Chinese the picture itself already says it
   G.on('speed', v => { $('btnSpeed').textContent = v < 1 ? '½×' : '1×'; $('btnSpeed').classList.toggle('on', v < 1); });
   G.on('load', def => {
     $('sceneName').textContent = ZH ? def.zh : def.name;
     $('lvNum').textContent = `${app.ix + 1} / ${L.length}`;
     $('endNext').innerHTML = `<span>${t(app.ix === L.length - 2 ? 'last' : 'next')}</span>${ICON.next}`;
-    [...dots.children].forEach((b, i) => { b.classList.toggle('on', i === app.ix); b.classList.toggle('seen', i < app.ix || i <= app.best && i !== app.ix); });
+    paint();
     $('greet').hidden = true; closeShare(); sync();
   });
 

@@ -7,7 +7,7 @@ import { Env } from './env.js';
 import { CameraRig } from './camera.js';
 import { FX } from './fx.js';
 import { Audio } from './audio.js';
-import { LEVELS } from './scenes/index.js';
+import { LEVELS, CATS } from './scenes/index.js';
 import { initUI } from './ui.js';
 
 const G = new Game();
@@ -16,14 +16,16 @@ const params = new URLSearchParams(location.search);
 G.headless = params.has('headless');
 
 const app = {
-  G, LEVELS, ix: 0, seed: 1, slow: false, busy: false, best: 0,
+  G, LEVELS, CATS, ix: 0, seed: 1, slow: false, busy: false, best: 0,
   level() { return LEVELS[this.ix]; },
+  plays: {},
+  seedOf(def) { return this.seed + (def.seedBase || 0) + (def.reseed ? this.plays[def.id] || 0 : 0); },
   speed() { return this.slow ? 0.5 : 1; },
   go(ix, { veil = true, intro = true } = {}) {
     if (ix < 0 || ix >= LEVELS.length || this.busy) return;
     const run = () => {
       this.ix = ix; this.best = Math.max(this.best, ix);
-      G.load(LEVELS[ix], this.seed, { intro });
+      G.load(LEVELS[ix], this.seedOf(LEVELS[ix]), { intro });
       this.busy = false;
       document.getElementById('veil').classList.remove('on');
     };
@@ -41,7 +43,7 @@ const app = {
   reset() {
     if (this.busy) return;
     G.paused = false;
-    const reload = () => { this.busy = false; G.load(this.level(), this.seed, { intro: false }); };
+    const reload = () => { this.busy = false; G.load(this.level(), this.seedOf(this.level()), { intro: false }); };
     if ((G.state === 'running' || G.state === 'done') && G.simT > 0.4) { this.busy = true; G.slowFx = 1; G.audio.one('whoosh', 0.35, 1.6 / G.rwDurGuess()); G.rewind(reload); }
     else if (G.state !== 'rewinding') reload();
   },
@@ -110,6 +112,7 @@ async function boot() {
   });
   G.on('start', () => { for (const e of G.starters) if (e.batch && !e.dead) G.glow(e, 0.4, 0, 3); });
   G.on('done', () => {
+    app.plays[G.def.id] = (app.plays[G.def.id] || 0) + 1;
     G.slowFx = 1;
     if (G.def.onDone) { G.def.onDone(G); return; }
     const b = G.bounds, cols = ['#ffe2a0', '#ffffff', '#ffc9a0'];
@@ -129,7 +132,8 @@ async function boot() {
   const ui = initUI(app, { audio });
   app.ui = ui;
 
-  let start = +(params.get('level') || 1) - 1;
+  const want = params.get('level') || '1', byId = LEVELS.findIndex(l => l.id === want);   // ?level=7 or ?level=jasmine
+  let start = byId >= 0 ? byId : +want - 1;
   if (params.get('seed')) app.seed = +params.get('seed');
   try { const hot = window.claude?.hot?.data; if (hot && hot.ix != null && !params.get('level')) start = hot.ix; window.claude?.hot?.snapshot?.(() => ({ ix: app.ix })); } catch (e) { /* no hot state */ }
   app.go(Math.max(0, Math.min(LEVELS.length - 1, start | 0)), { veil: false });

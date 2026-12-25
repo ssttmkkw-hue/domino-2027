@@ -40,6 +40,9 @@ export class CameraRig {
     if (cfg.orbit) { this.over.t.set(...cfg.orbit.c); this.over.dist = this.fitDist(cfg.orbit.r) * 1.25; }
     else if (bounds.x0 !== undefined) this.over.box = bounds;
     this.gyaw = cfg.yaw ?? this.gyaw; this.idle = 99;
+    // orbit-follow levels begin on the starter's side, so the first move after the tap is smooth
+    const s0 = this.G.starters && this.G.starters[0];
+    if (cfg.radial && cfg.yaw == null && s0) { const c = this.centre(); if (Math.hypot(s0.x - c[0], s0.z - c[1]) > 1.5) this.gyaw = Math.atan2(s0.z - c[1], s0.x - c[0]); }
     this.goOverview();
     if (snap) { this.t.copy(this.gt); this.yaw = this.gyaw; this.pitch = this.gpitch; this.dist = this.gdist * 1.25; }
   }
@@ -49,6 +52,7 @@ export class CameraRig {
     this.gdist = o.box ? this.fitBox(o.box, o.t, this.gyaw, this.gpitch) * (this.cfg.zoom || 1) : o.dist;
   }
   portrait() { return this.G.camera.aspect < 0.8; }
+  centre() { const r = this.cfg.radial; return Array.isArray(r) ? r : [this.over.t.x, this.over.t.z]; }
 
   setMode(m) {
     this.mode = m; this.idle = 99;
@@ -81,13 +85,25 @@ export class CameraRig {
         } else {
           const port = this.portrait(), fd = ((G.hint && G.hint.dist) || (cfg.follow ?? 15)) * (port ? 1.3 : 1);
           this.gdist = Math.min(this.over.dist, fd + G.spread * 1.1);
-          if (this.idle > 4) { this.gyaw += dt * this.drift * (cfg.spin ?? 1); if (this.mode === 'cine') this.gpitch += ((cfg.followPitch ?? 0.56) + (port ? 0.2 : 0) - this.gpitch) * Math.min(1, dt); }
+          if (cfg.radial) {
+            // Orbit with the chain: the camera stays outside the front and looks inward, so the front sits low on a tall
+            // screen and the rest of the pattern fills the space above it.
+            const c = this.centre(), rx = f.x - c[0], rz = f.z - c[1], r = Math.hypot(rx, rz) || 1;
+            const inw = Math.min(r, this.gdist * (port ? 0.27 : 0.15));
+            this.gt.x -= rx / r * inw; this.gt.z -= rz / r * inw;
+            if (this.idle > 2 && r > 1.2) this.gyaw += Math.max(-1, Math.min(1, wrap(Math.atan2(rz, rx) - this.gyaw) * 2.5)) * dt;
+            if (this.idle > 2 && this.mode === 'cine') this.gpitch += ((cfg.followPitch ?? 0.56) + (port ? 0.2 : 0) - this.gpitch) * Math.min(1, dt);
+          } else if (cfg.axis) {
+            // lanes and zig-zags that run up the screen: travel with the front, stay centred sideways
+            this.gt.z = this.over.t.z;
+            if (this.idle > 2 && this.mode === 'cine') this.gpitch += ((cfg.followPitch ?? 0.56) + (port ? 0.2 : 0) - this.gpitch) * Math.min(1, dt);
+          } else if (this.idle > 4) { this.gyaw += dt * this.drift * (cfg.spin ?? 1); if (this.mode === 'cine') this.gpitch += ((cfg.followPitch ?? 0.56) + (port ? 0.2 : 0) - this.gpitch) * Math.min(1, dt); }
           if (this.mode === 'top') { this.gpitch = 1.5; this.gdist = Math.min(this.over.dist, this.gdist * 1.5); }
         }
       } else {
         this.goOverview();
         if (st === 'running' && cfg.runPitch && this.idle > 2 && this.mode === 'cine') this.gpitch = cfg.runPitch;
-        if (st === 'done' && cfg.finish === 'top' && this.idle > 2) this.gpitch = 1.35;
+        if (st === 'done' && cfg.finish === 'top' && this.idle > 2) this.gpitch = cfg.topPitch ?? 1.35;
         if (this.idle > 4 && this.mode !== 'top') this.gyaw += dt * this.drift * (st === 'done' ? 1.6 : 1) * (cfg.spin ?? 1);
         if (this.over.box) this.gdist = this.fitBox(this.over.box, this.over.t, this.gyaw, this.gpitch) * (cfg.zoom || 1);
       }

@@ -1,6 +1,8 @@
 # Domino Wonderland · Hello 2027
 
-A five-level 3D domino toy for phones (portrait first). Tap one domino and watch; the last level falls to reveal "2027" and a New Year greeting.
+An eight-level 3D domino toy for phones (portrait first). Tap one domino and watch; the last level falls to reveal a pixel picture of "2027 新年快乐".
+
+Levels: Wooden Symphony, 新年好 (Happy New Year Song), Rainbow Cascade, Crystal Melody, Jingle Bells, Mechanical Wonderland, Ode to Joy, Hello 2027 (Auld Lang Syne). All tunes are traditional or long out of copyright. The 11×11 characters in the final picture follow the WenQuanYi bitmap font.
 
 Play: https://ssttmkkw-hue.github.io/domino-2027/
 

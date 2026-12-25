@@ -44,7 +44,7 @@ export class Game {
     this.lowQ = coarse || (navigator.hardwareConcurrency || 8) <= 4 && Math.min(innerWidth, innerHeight) < 700;
     this.canvas = canvas;
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false });
-    this.pr = Math.min(devicePixelRatio || 1, this.lowQ ? 1.5 : 2);
+    this.pr = Math.min(devicePixelRatio || 1, 2);
     r.setPixelRatio(this.pr);
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     r.toneMapping = THREE.NoToneMapping; r.toneMappingExposure = 1;

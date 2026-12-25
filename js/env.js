@@ -47,9 +47,14 @@ export const ENVS = {
     ground: 'night', gcol: '#ffffff', rough: 0.35, bloom: [0.20, 0.90], exposure: 1.05, motes: ['#d8ff8a', 110, 0.11, 'firefly'], style: 'crystal', stars: 0.8, glowOnFall: 0.1,
   },
   // used by specific scenes
+  lunar: {
+    name: 'Spring Festival', hidden: true, sky: ['#c8402f', '#ffe1bd', '#f4ad86'], fog: ['#f8d2b0', 0.004],
+    sun: ['#fff2dc', 2.7, [0.35, 1, 0.4]], hemi: ['#fff0e0', '#d98a6a', 0.6], fill: ['#ffd9a0', 0.3], ibl: 0.45,
+    ground: 'dots', gcol: '#edc3ae', rough: 0.5, bloom: [0.1, 0.95], exposure: 1.0, motes: ['#ffd27a', 120, 0.08, 'petal'], style: 'ceramic',
+  },
   eve: {
     name: 'New Year Eve', hidden: true, sky: ['#0d0618', '#3b1433', '#1a0a1e'], fog: ['#1a0a20', 0.006],
-    sun: ['#ffe6cc', 2.5, [-0.3, 1, 0.5]], hemi: ['#c9a2bc', '#1c0e18', 1.25], fill: ['#ff9f78', 0.4], ibl: 0.9,
+    sun: ['#ffe6cc', 2.5, [0.5, 1, 0.3]], hemi: ['#c9a2bc', '#1c0e18', 1.25], fill: ['#ff9f78', 0.4], ibl: 0.9,
     ground: 'night', gcol: '#ffd9e0', rough: 0.4, bloom: [0.16, 0.92], exposure: 1.0, motes: ['#ffd98a', 90, 0.1, 'firefly'], style: 'ceramic', stars: 0.7,
   },
   winter: {

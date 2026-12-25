@@ -72,7 +72,7 @@ export function initUI(app, { audio }) {
   };
   for (const ev of ['ready', 'start', 'pause', 'rewindStart']) G.on(ev, sync);
   G.on('done', () => { sync(); if (G.def.last) openShare(); });
-  G.on('greet', () => { $('greet').hidden = false; });
+  G.on('greet', () => { $('greet').hidden = ZH; });   // in Chinese the picture itself already says it
   G.on('speed', v => { $('btnSpeed').textContent = v < 1 ? '½×' : '1×'; $('btnSpeed').classList.toggle('on', v < 1); });
   G.on('load', def => {
     $('sceneName').textContent = ZH ? def.zh : def.name;

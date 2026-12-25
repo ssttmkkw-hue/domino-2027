@@ -20,11 +20,11 @@ const LANTERN = {
 
 export function beats(mel) { const out = []; for (const [n, d] of mel.notes) { out.push(n || null); for (let i = 1; i < d; i++) out.push(null); } return out; }
 
-export function assign(G, B, sam, mel, { per = 4, tr = 0, timbre, mute = '#2b3358', pal }) {
+export function assign(G, B, sam, mel, { per = 4, tr = 0, timbre, mute = '#2b3358', pal, bar = 4, off = 0 }) {
   const bt = beats(mel), ents = [];
   sam.forEach((p, i) => {
-    const b = Math.floor(i / per), on = i % per === 0, note = on ? bt[b % bt.length] : null, bar = Math.floor(b / 4);
-    const chord = on && b % 4 === 0 && b < bt.length ? mel.chords[bar % mel.chords.length] : null;
+    const b = Math.floor(i / per), on = i % per === 0, note = on ? bt[b % bt.length] : null, cb = b - off;
+    const chord = on && cb >= 0 && cb % bar === 0 && b < bt.length ? mel.chords[(cb / bar) % mel.chords.length] : null;
     const e = B.domino(p.x, p.z, p.h, {
       s: chord ? 1.28 : note ? 1.08 : 0.92, note: note ? note + tr : undefined,
       color: note ? pal(((note % 12) / 12 + 0.02 * Math.floor(note / 12)) % 1) : mute, starter: i === 0,

@@ -1,7 +1,7 @@
 {
   "name": "domino-2027",
   "private": true,
-  "description": "Domino Wonderland · Hello 2027: a five-level 3D domino toy for phones.",
+  "description": "Domino Wonderland · Hello 2027: a eight-level 3D domino toy for phones.",
   "scripts": {
     "build": "node build.mjs https://ssttmkkw-hue.github.io/domino-2027/"
   },

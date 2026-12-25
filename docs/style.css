@@ -62,11 +62,11 @@ body.sharing .dock, body.sharing .hint, body.sharing .endcard { opacity: 0; poin
 .greet span { display: inline-block; font-size: clamp(26px, 8vw, 44px); font-weight: 700; letter-spacing: 0.02em; color: #fff3d6; text-shadow: 0 2px 18px rgba(60, 10, 30, 0.75), 0 0 2px rgba(60, 10, 30, 0.6); text-wrap: balance; padding: 0 16px; }
 @keyframes greet { from { opacity: 0; transform: translateY(10px) scale(0.96); } to { opacity: 1; transform: none; } }
 
-.sheet { position: fixed; left: 50%; bottom: calc(var(--sab) + 14px); transform: translateX(-50%); width: min(440px, calc(100vw - 24px)); padding: 18px 18px 18px; border-radius: 28px; background: rgba(26, 18, 34, 0.82); border: 1px solid var(--line); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); z-index: 7; text-align: center; animation: rise 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4); }
-.sheet h2 { margin: 4px 0 6px; font-size: 25px; font-weight: 700; text-wrap: balance; }
-.sheet p { margin: 0 auto; color: var(--dim); font-size: 15.5px; max-width: 21em; text-wrap: pretty; }
+.sheet { position: fixed; left: 50%; bottom: calc(var(--sab) + 14px); transform: translateX(-50%); width: min(440px, calc(100vw - 24px)); padding: 14px 16px 16px; border-radius: 26px; background: rgba(26, 18, 34, 0.82); border: 1px solid var(--line); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); z-index: 7; text-align: center; animation: rise 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4); }
+.sheet h2 { margin: 2px 0 4px; font-size: 23px; font-weight: 700; text-wrap: balance; }
+.sheet p { margin: 0 auto; color: var(--dim); font-size: 14.5px; line-height: 1.35; max-width: 21em; text-wrap: pretty; }
 .sheet .how { margin-top: 10px; color: var(--gold); font-weight: 600; }
-.sheet .row { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+.sheet .row { display: flex; gap: 10px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
 .sheet .row .pill { flex: 1 1 140px; }
 
 .toast { position: fixed; left: 50%; top: calc(var(--sat) + 110px); transform: translateX(-50%) translateY(-8px); padding: 10px 18px; border-radius: 999px; background: rgba(26, 18, 34, 0.9); border: 1px solid var(--line); font-size: 15px; opacity: 0; transition: opacity 0.3s ease, transform 0.3s ease; pointer-events: none; z-index: 30; white-space: nowrap; }

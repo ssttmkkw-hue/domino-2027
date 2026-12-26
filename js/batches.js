@@ -9,7 +9,7 @@ export class InstBatch {
   constructor(scene, geo, mat, cap = 256, { cast = true, receive = true } = {}) {
     this.scene = scene; this.srcGeo = geo; this.mat = mat; this.cap = 0; this.hi = 0;
     this.free = []; this.cast = cast; this.receive = receive; this.mesh = null;
-    this.dirtyM = this.dirtyC = this.dirtyG = false;
+    this.dirtyC = this.dirtyG = false;
     this._alloc(cap);
   }
   _alloc(cap) {
@@ -29,10 +29,15 @@ export class InstBatch {
     geo.setAttribute('aColor2', new THREE.InstancedBufferAttribute(c2, 3));
     geo.setAttribute('aGlow', new THREE.InstancedBufferAttribute(gl, 1));
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    // 首次创建 WebGL 缓冲区时 Three.js 不会自动清空局部范围。
+    mesh.instanceMatrix.onUpload(function () { this.clearUpdateRanges(); });
     mesh.frustumCulled = false; mesh.castShadow = this.cast; mesh.receiveShadow = this.receive;
     mesh.count = this.hi; this.cap = cap; this.mesh = mesh;
     this.scene.add(mesh);
-    this.dirtyM = this.dirtyC = this.dirtyG = true;
+    // 新缓冲区首次渲染会完整上传，包括扩容时复制的旧矩阵。
+    this.matrixStart = cap;
+    this.matrixEnd = 0;
+    this.dirtyC = this.dirtyG = true;
   }
   add() {
     if (this.free.length) return this.free.pop();
@@ -41,7 +46,11 @@ export class InstBatch {
     return this.hi - 1;
   }
   remove(i) { this.hide(i); this.gl[i] = 0; this.dirtyG = true; this.free.push(i); }
-  hide(i) { this.m.fill(0, i * 16, i * 16 + 16); this.dirtyM = true; }
+  markMatrix(i) {
+    this.matrixStart = Math.min(this.matrixStart, i);
+    this.matrixEnd = Math.max(this.matrixEnd, i + 1);
+  }
+  hide(i) { this.m.fill(0, i * 16, i * 16 + 16); this.markMatrix(i); }
   clear() { this.hi = 0; this.free.length = 0; this.mesh.count = 0; this.gl.fill(0); this.dirtyG = true; }
   setTRS(i, px, py, pz, qx, qy, qz, qw, sx, sy, sz) {
     const m = this.m, o = i * 16;
@@ -52,14 +61,20 @@ export class InstBatch {
     m[o + 4] = (xy - wz) * sy; m[o + 5] = (1 - (xx + zz)) * sy; m[o + 6] = (yz + wx) * sy; m[o + 7] = 0;
     m[o + 8] = (xz + wy) * sz; m[o + 9] = (yz - wx) * sz; m[o + 10] = (1 - (xx + yy)) * sz; m[o + 11] = 0;
     m[o + 12] = px; m[o + 13] = py; m[o + 14] = pz; m[o + 15] = 1;
-    this.dirtyM = true;
+    this.markMatrix(i);
   }
   setColor(i, c) { const o = i * 3; this.col[o] = c.r; this.col[o + 1] = c.g; this.col[o + 2] = c.b; this.dirtyC = true; }
   setColor2(i, c) { const o = i * 3; this.c2[o] = c.r; this.c2[o + 1] = c.g; this.c2[o + 2] = c.b; this.dirtyC = true; }
   setGlow(i, v) { this.gl[i] = v; this.dirtyG = true; }
   flush() {
     const me = this.mesh;
-    if (this.dirtyM) { me.instanceMatrix.needsUpdate = true; this.dirtyM = false; }
+    if (this.matrixStart < this.matrixEnd) {
+      // 范围以浮点数为单位。保留尚未渲染的更新，由 Three.js 合并并清空。
+      me.instanceMatrix.addUpdateRange(this.matrixStart * 16, (this.matrixEnd - this.matrixStart) * 16);
+      me.instanceMatrix.needsUpdate = true;
+      this.matrixStart = this.cap;
+      this.matrixEnd = 0;
+    }
     if (this.dirtyC) { me.instanceColor.needsUpdate = true; me.geometry.attributes.aColor2.needsUpdate = true; this.dirtyC = false; }
     if (this.dirtyG) { me.geometry.attributes.aGlow.needsUpdate = true; this.dirtyG = false; }
   }

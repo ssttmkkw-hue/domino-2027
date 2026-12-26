@@ -85,3 +85,11 @@ const keys = columnTimes('rainbowKeys', 33);
 assert.equal(keys.size, 27);
 for (let c = 0; c < 27; c++) assert.equal(keys.get(c), Math.floor(c / 4) * 320);
 console.log('七色琴键全部 27 列分组起拍通过');
+
+const snow = columnTimes('snowflake', 25);
+assert.equal(snow.size, 23);
+[0, 270, 520, 750, 960, 1150, 1320, 1470, 1600, 1710, 1800, 1870].forEach((ms, d) => {
+  assert.equal(snow.get(11 - d), ms);
+  assert.equal(snow.get(11 + d), ms);
+});
+console.log('冰晶绽放左右同步加速时序通过');

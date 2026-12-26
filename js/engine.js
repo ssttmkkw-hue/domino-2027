@@ -278,7 +278,17 @@ export class Game {
   }
 
   // ---------- time ----------
-  after(sec, fn) { this.timers.push({ t: this.simT + sec, fn }); this.timers.sort((a, b) => a.t - b.t); }
+  after(sec, fn) {
+    const t = this.simT + sec, queue = this.timers;
+    // 批量注册像素列时只定位新事件，同一时刻仍按注册顺序执行。
+    let lo = 0, hi = queue.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (queue[mid].t <= t) lo = mid + 1;
+      else hi = mid;
+    }
+    queue.splice(lo, 0, { t, fn });
+  }
 
   stepSize() {
     const ts = this.timeScale;

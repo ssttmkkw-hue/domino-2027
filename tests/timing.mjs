@@ -34,5 +34,16 @@ assert.equal(game.groundEnt, null);
 assert.ok(game.start());
 game.advance(1 / 60);
 assert.ok(game.simT > 0);
+const fired = [];
+game.after(0.02, () => fired.push('末'));
+game.after(0, () => {
+  fired.push('甲');
+  game.after(0, () => fired.push('丙'));
+});
+game.after(0, () => fired.push('乙'));
+game.after(0.01, () => fired.push('中'));
+game.advance(0.05);
+assert.deepEqual(fired, ['甲', '乙', '丙', '中', '末']);
+console.log('乱序注册、同刻触发和回调追加事件通过');
 game.clear();
 console.log('暂停后切关首次播放通过');

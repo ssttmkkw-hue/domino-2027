@@ -11,7 +11,7 @@ for (const l of LEVELS) assert.ok(l.zh && l.build && l.id);
 const noop = () => {};
 const stub = new Proxy({}, { get: () => noop });
 for (const level of LEVELS) {
-  if (level.cat !== 'music' && !['machine', 'drawbridge', 'junction', 'express', 'chimes', 'slide', 'ram', 'lantern', 'midnight', 'orbit', 'hourglass', 'tulip', 'butterfly', 'wishes', 'window', 'fu', 'hello'].includes(level.id)) continue;
+  if (level.cat !== 'music' && !['machine', 'drawbridge', 'junction', 'express', 'chimes', 'slide', 'ram', 'lantern', 'midnight', 'orbit', 'hourglass', 'tulip', 'butterfly', 'beacon', 'wishes', 'window', 'fu', 'hello'].includes(level.id)) continue;
   for (const hz of [60, 120, 240]) {
     const lowQ = hz === 60;
     const g = Object.assign(new Game(), { THREE, RAPIER, K, lowQ, headless: true,
@@ -52,6 +52,10 @@ for (const level of LEVELS) {
     console.log(level.zh, hz, g.fallen, '/', g.total, '音符', notes.length, '标记', g.marks);
     if (g.fallen !== g.total || notes.some(e => !e.hit)) process.exitCode = 1;
     if (level.id === 'wishes') assert.deepEqual(pitches, [60, 74, 62, 72, 64, 69, 67]);
+    if (level.id === 'beacon') {
+      assert.equal(g.ents.filter(e => e.field).length, 21 * 30);
+      assert.deepEqual(pitches, [64, 67, 60, 62, 69]);
+    }
     if (level.id === 'butterfly') {
       const pixels = g.ents.filter(e => e.field);
       assert.equal(pixels.length, 25 * 21);

@@ -48,3 +48,12 @@ assert.equal(wings.size, 25);
   assert.equal(wings.get(12 + d), i * 200);
 });
 console.log('蝶舞全部 25 列双向启动时序通过');
+
+const beacon = columnTimes('beacon', 30);
+assert.equal(beacon.size, 21);
+assert.deepEqual(Array.from({ length: 21 }, (_, c) => beacon.get(c)), [
+  720, 860, 1000, 1140, 1280, 1420, 1560,
+  360, 240, 120, 0, 120, 240, 360,
+  1700, 1840, 1980, 2120, 2260, 2400, 2540,
+]);
+console.log('灯塔夜航塔身展开和两侧扫光时序通过');

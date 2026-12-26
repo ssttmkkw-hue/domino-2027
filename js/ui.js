@@ -36,8 +36,13 @@ export function initUI(app, { audio }) {
 
   // level picker: one sheet, grouped, two big buttons per row
   const picker = $('picker'), list = $('pickList'), items = [];
-  let seen = [];
-  try { seen = JSON.parse(localStorage.getItem('dw27seen') || '[]'); } catch (e) { /* storage may be unavailable */ }
+  const seen = new Set();
+  try {
+    const saved = JSON.parse(localStorage.getItem('dw27seen'));
+    if (Array.isArray(saved)) {
+      for (const id of saved) if (typeof id === 'string') seen.add(id);
+    }
+  } catch (e) { /* 存储不可用或记录损坏，仍可在本次游戏中记录进度。 */ }
   $('lvAll').innerHTML = `${ICON.grid}<span>${t('levels')}</span>`; $('pickTitle').textContent = t('pick'); $('pickClose').innerHTML = ICON.close;
   CATS.forEach(c => {
     const h = document.createElement('h3'), g = document.createElement('div'), n = L.filter(l => l.cat === c.id).length;
@@ -51,7 +56,7 @@ export function initUI(app, { audio }) {
     });
     list.append(h, g);
   });
-  const paint = () => items.forEach((b, i) => { b.classList.toggle('on', i === app.ix); b.classList.toggle('seen', seen.includes(L[i].id)); });
+  const paint = () => items.forEach((b, i) => { b.classList.toggle('on', i === app.ix); b.classList.toggle('seen', seen.has(L[i].id)); });
   function closePicker() { picker.hidden = true; document.body.classList.remove('picking'); }
   function openPicker() { paint(); picker.hidden = false; document.body.classList.add('picking'); const b = items[app.ix]; if (b && b.scrollIntoView) b.scrollIntoView({ block: 'center' }); }
   $('btnLevels').addEventListener('click', openPicker);
@@ -99,7 +104,10 @@ export function initUI(app, { audio }) {
   for (const ev of ['ready', 'start', 'pause', 'rewindStart']) G.on(ev, sync);
   G.on('done', () => {
     sync(); if (G.def.last) openShare();
-    if (!seen.includes(G.def.id)) { seen.push(G.def.id); try { localStorage.setItem('dw27seen', JSON.stringify(seen)); } catch (e) { /* fine */ } }
+    if (!seen.has(G.def.id)) {
+      seen.add(G.def.id);
+      try { localStorage.setItem('dw27seen', JSON.stringify([...seen])); } catch (e) { /* 保留内存进度 */ }
+    }
   });
   G.on('greet', () => { $('greet').hidden = ZH; });   // in Chinese the picture itself already says it
   G.on('speed', v => { $('btnSpeed').textContent = v < 1 ? '½×' : '1×'; $('btnSpeed').classList.toggle('on', v < 1); });

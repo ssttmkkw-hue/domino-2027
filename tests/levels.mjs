@@ -11,7 +11,7 @@ for (const l of LEVELS) assert.ok(l.zh && l.build && l.id);
 const noop = () => {};
 const stub = new Proxy({}, { get: () => noop });
 for (const level of LEVELS) {
-  if (level.cat !== 'music' && !['machine', 'drawbridge', 'junction', 'express', 'chimes', 'slide', 'ram', 'lantern', 'midnight', 'orbit', 'hourglass', 'tulip', 'butterfly', 'beacon', 'heartbeat', 'liftoff', 'balloon', 'wishes', 'window', 'fu', 'hello'].includes(level.id)) continue;
+  if (level.cat !== 'music' && !['machine', 'freight', 'drawbridge', 'junction', 'express', 'chimes', 'slide', 'ram', 'lantern', 'midnight', 'orbit', 'hourglass', 'tulip', 'butterfly', 'beacon', 'heartbeat', 'liftoff', 'balloon', 'wishes', 'window', 'fu', 'hello'].includes(level.id)) continue;
   for (const hz of [60, 120, 240]) {
     const lowQ = hz === 60;
     const g = Object.assign(new Game(), { THREE, RAPIER, K, lowQ, headless: true,
@@ -109,10 +109,18 @@ for (const level of LEVELS) {
       assert.equal(g.ents.filter(e => e.field).length, 21 * 26);
       assert.deepEqual(pitches, [60, 69, 62, 64, 67]);
     }
-    if (level.id === 'drawbridge') {
-      assert.deepEqual(g.marks.map(([name]) => name), ['drawbridge', 'return']);
-      const [[, start], [, turn]] = g.marks;
-      assert.ok(turn - start > 3 && g.simT - turn > 1);
+    if (level.id === 'freight') {
+      assert.deepEqual(g.marks.map(([name]) => name), ['freight', 'inbound', 'swing']);
+      const [[, start], [, back], [, swing]] = g.marks;
+      assert.ok(back - start > 2 && swing - back > 2);
+    }
+    if (['drawbridge', 'freight'].includes(level.id)) {
+      // 两关均以撞倒积木塔收尾。
+      if (level.id === 'drawbridge') {
+        assert.deepEqual(g.marks.map(([name]) => name), ['drawbridge', 'return']);
+        const [[, start], [, turn]] = g.marks;
+        assert.ok(turn - start > 3 && g.simT - turn > 1);
+      }
       // 末牌刚倒时塔应仍直立，再给积木两秒落地。
       const top = g.ents.filter(e => e.kind === K.BLOCK).at(-1);
       assert.ok(top.rb.translation().y > 1.6);

@@ -90,6 +90,25 @@ function relay(id, name, zh, env, style, setup) {
 }
 
 export const relays = [
+  relay('freight', 'Freight Switchback', '折返货运', 'workshop', 'wood', (B, G) => {
+    const outbound = B.train(P.line(-7, 0, 1, 0), { cars: 2, color: '#e96e38' });
+    B.run(P.line(1.65, 0, 6.35, 0), { t0: 0, t1: 0.15 });
+    const hammer = B.hammer(7, 0, 0, { len: 2.5 });
+    const inbound = B.train(P.line(10, 3, 1, 3), { cars: 1, color: '#289ac4', speed: 5 });
+    B.button(9.5, 0, 0, { color: '#289ac4', filter: e => e === hammer, onPress() {
+      G.mark('inbound');
+      inbound.go();
+    } });
+    const lane = B.run(P.line(0.35, 3, -6.3, 3), { t0: 0.5, t1: 0.68 });
+    const bob = B.pendulum(-7, 4.3, 6, { len: 3.35, angle: -1.15, r: 0.5, color: '#ffc260' });
+    B.button(-7, 0, 3, { color: '#ffc260', filter: e => e === lane.at(-1), onPress() {
+      G.mark('swing');
+      bob.release();
+    } });
+    B.run(P.line(-6.45, 6, 7, 6), { t0: 0.13, t1: 0.43 });
+    B.pyramid(7.72, 6, { n: 5, bs: 0.38, depth: 0.16, h: Math.PI / 2 });
+    return outbound.go;
+  }),
   relay('drawbridge', 'Drawbridge Return', '吊桥折返', 'garden', 'ceramic', (B, G) => {
     const outward = B.bridge(-7, 0.12, 0, 0, { color: '#ef9954' });
     const back = B.bridge(2, 0.12, 5, Math.PI, { color: '#40bfb0' });

@@ -11,7 +11,7 @@ for (const l of LEVELS) assert.ok(l.zh && l.build && l.id);
 const noop = () => {};
 const stub = new Proxy({}, { get: () => noop });
 for (const level of LEVELS) {
-  if (level.cat !== 'music' && !['machine', 'drawbridge', 'junction', 'express', 'chimes', 'slide', 'ram', 'lantern', 'midnight', 'orbit', 'hourglass', 'tulip', 'wishes', 'window', 'fu', 'hello'].includes(level.id)) continue;
+  if (level.cat !== 'music' && !['machine', 'drawbridge', 'junction', 'express', 'chimes', 'slide', 'ram', 'lantern', 'midnight', 'orbit', 'hourglass', 'tulip', 'butterfly', 'wishes', 'window', 'fu', 'hello'].includes(level.id)) continue;
   for (const hz of [60, 120, 240]) {
     const lowQ = hz === 60;
     const g = Object.assign(new Game(), { THREE, RAPIER, K, lowQ, headless: true,
@@ -49,6 +49,16 @@ for (const level of LEVELS) {
     console.log(level.zh, hz, g.fallen, '/', g.total, '音符', notes.length, '标记', g.marks);
     if (g.fallen !== g.total || notes.some(e => !e.hit)) process.exitCode = 1;
     if (level.id === 'wishes') assert.deepEqual(pitches, [60, 74, 62, 72, 64, 69, 67]);
+    if (level.id === 'butterfly') {
+      const pixels = g.ents.filter(e => e.field);
+      assert.equal(pixels.length, 25 * 21);
+      for (let c = 0; c < 12; c++) {
+        for (let r = 0; r < 21; r++) {
+          assert.equal(pixels[c * 21 + r].color2, pixels[(24 - c) * 21 + r].color2);
+        }
+      }
+      assert.deepEqual(pitches, [60, 72, 62, 69, 64, 67]);
+    }
     if (level.id === 'tulip') {
       const pixels = g.ents.filter(e => e.field);
       assert.equal(pixels.length, 21 * 27);

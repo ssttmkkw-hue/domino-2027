@@ -235,7 +235,9 @@ export class Env {
     G.sun.color.copy(c.sun); G.sun.intensity = c.sunI; G.sunDir.copy(dir);
     G.hemi.color.copy(c.hs); G.hemi.groundColor.copy(c.hg); G.hemi.intensity = c.hI;
     G.fill.color.copy(c.fillC); G.fill.intensity = c.fillI; G.fill.position.set(-dir.x, 0.6, -dir.z);
-    G.bloom.strength = G.qLevel >= 2 ? 0 : c.bloom; G.bloom.threshold = c.thr; G.bloom.radius = 0.4;
+    // 强度归零仍会执行多轮模糊，低画质直接跳过辉光通道。
+    G.bloom.enabled = G.qLevel < 2;
+    G.bloom.strength = c.bloom; G.bloom.threshold = c.thr; G.bloom.radius = 0.4;
     G.renderer.toneMappingExposure = c.exp; G.scene.environmentIntensity = c.ibl;
     this.gmat.color.copy(c.gcol); this.gmat.roughness = c.rough;
   }

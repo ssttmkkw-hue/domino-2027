@@ -179,7 +179,7 @@ async function boot() {
       if (++slowN > 80 && G.qLevel < 3) {
         slowN = 0; G.qLevel++;
         if (G.qLevel === 1) G.pr = Math.max(1, G.pr * 0.78);
-        else if (G.qLevel === 2) { G.bloom.strength = 0; G.pr = Math.max(0.85, G.pr * 0.85); }
+        else if (G.qLevel === 2) G.pr = Math.max(0.85, G.pr * 0.85);
         else { G.sun.shadow.mapSize.set(1024, 1024); if (G.sun.shadow.map) { G.sun.shadow.map.dispose(); G.sun.shadow.map = null; } }
         G.resize(); env.apply(); G.frameMs = 18;
       }

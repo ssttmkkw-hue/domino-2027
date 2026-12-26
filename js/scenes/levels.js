@@ -514,6 +514,33 @@ const EXTRA = [
     if (d <= 6) return d * 0.16;
     return (offset > 0 ? 1.4 : 2.1) + (d - 7) * 0.14;
   }, ['#ffac92', '#ed1655'], ['#15274f', '#17263b'], ['#c9ff78', '#28cd96']),
+  // 偶数列从蝶身向翼尖展开，奇数列再从两端回填。
+  postcard('butterfly', 'Butterfly', '蝶舞', 'garden', [
+    '0000000000000000000000000',
+    '0000000020000000200000000',
+    '0110000002000002000000110',
+    '0111100000200020000011110',
+    '0111111000020200001111110',
+    '0112211100002000011122110',
+    '0112211110022200111122110',
+    '0011111111022201111111100',
+    '0011100111122211110011100',
+    '0001111011122211101111000',
+    '0000111111122211111110000',
+    '0000000111122211110000000',
+    '0000111111122211111110000',
+    '0001111011122211101111000',
+    '0011100111022201110011100',
+    '0011221110022200111221100',
+    '0011221100002000011221100',
+    '0001111000002000001111000',
+    '0001100000000000000011000',
+    '0001000000000000000001000',
+    '0000000000000000000000000',
+  ], (c, w) => {
+    const d = Math.abs(c - (w - 1) / 2);
+    return d % 2 === 0 ? d * 0.1 : 1.4 + (11 - d) * 0.1;
+  }, ['#83fff5', '#8971ff'], ['#101442', '#281040'], ['#fff9bd', '#ffb643']),
   postcard('wishes', 'New Year Wishes', '新年快乐', 'lunar', tiles(HAN.新, HAN.年, HAN.快, HAN.乐),
     (c, w) => Math.min(c, w - 1 - c) * 0.13, ['#ffffee', '#ffdb7a'], ['#95152c', '#610934']),
   // 先勾出灯笼两侧，再从左到右点亮春字，流苏随中间牌列落下。
@@ -681,7 +708,7 @@ const ORDER = {
   classic: ['wood', 'rainbow', 'galaxy', 'lotus', 'cherry'],
   music: ['xinnian', 'crystal', 'jingle', 'joy', 'jasmine', 'twinkle', 'tigers', 'callresponse', 'mulberry', 'lavender', 'threeships'],
   machine: ['machine', 'giant', 'gallery', 'planet', 'express', 'chimes', 'slide', 'junction', 'drawbridge', 'fireworks'],
-  picture: ['reveal', 'fu', 'window', 'citylights', 'paint', 'midnight', 'orbit', 'hourglass', 'tulip', 'ram', 'lantern', 'wishes', 'hello'],
+  picture: ['reveal', 'fu', 'window', 'citylights', 'paint', 'midnight', 'orbit', 'hourglass', 'tulip', 'butterfly', 'ram', 'lantern', 'wishes', 'hello'],
 };
 const ALL = [...BASE, ...EXTRA, ...relays];
 export const LEVELS = CATS.flatMap(c => ORDER[c.id].map(id => ({ ...ALL.find(l => l.id === id), cat: c.id })));

@@ -34,6 +34,7 @@ export class CameraRig {
 
   // Frame the whole arrangement. cfg comes from the scene: {yaw, pitch, follow, followPitch, finish, orbit:{c,r}, zoom, low}
   frame(bounds, cfg = {}, snap = false) {
+    this.pendingFit = false;
     this.cfg = cfg; this.bounds = bounds; this.zoom = 1;
     this.minPitch = cfg.low ? -1.2 : 0.06;
     this.over = { t: new THREE.Vector3(bounds.cx, cfg.y ?? Math.min(3, bounds.ymax * 0.3), bounds.cz), dist: this.fitDist(bounds.r) * (cfg.zoom || 1), pitch: cfg.pitch ?? 0.62 };
@@ -57,6 +58,17 @@ export class CameraRig {
     this.over.box = { x0, x1, z0, z1, ymax: 1 };
     this.over.t.set((x0 + x1) / 2, 0.25, (z0 + z1) / 2);
     Object.assign(this.cfg, { revealed: true, follow: false, spin: 0, zoom: 1, runPitch: 1.5, topPitch: 1.53 });
+  }
+
+  // 通关只归位一次。双指仍在操作时等到松手，之后允许自由查看细节。
+  finishPicture() {
+    if (!this.cfg.revealed) return;
+    this.pendingFit = this.ptrs.size > 0;
+    if (this.pendingFit) return;
+    this.zoom = 1;
+    this.gyaw = 0;
+    this.idle = 99;
+    if (this.mode === 'free') this.setMode('cine');
   }
 
   goOverview() {
@@ -150,6 +162,7 @@ export class CameraRig {
     d.addEventListener('contextmenu', e => e.preventDefault());
     d.addEventListener('pointerdown', e => {
       d.setPointerCapture(e.pointerId);
+      this.canTap = this.ptrs.size === 0;
       this.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, btn: e.button });
       this.moved = 0; this.downT = performance.now();
       if (this.ptrs.size === 1 && this.draw && e.button === 0 && this.draw.active()) { this.drawing = true; this.draw.start(this.ndc(e), e); }
@@ -175,9 +188,15 @@ export class CameraRig {
     const up = e => {
       const p = this.ptrs.get(e.pointerId); if (!p) return;
       this.ptrs.delete(e.pointerId);
+      if (this.pendingFit && !this.ptrs.size) this.finishPicture();
+      if (this.ptrs.size === 2) this.pinch = this.pinchState();
+      else this.pinch = null;
+      if (e.type === 'pointercancel') {
+        if (this.drawing) { this.drawing = false; this.draw.cancel(); }
+        return;
+      }
       if (this.drawing) { this.drawing = false; this.draw.end(this.ndc(e), e, this.moved < 8); return; }
-      if (this.moved < 8 && performance.now() - this.downT < 450 && p.btn === 0 && this.ptrs.size === 0 && this.onTap) this.onTap(this.ndc(e), e);
-      this.pinch = null;
+      if (this.canTap && this.moved < 8 && performance.now() - this.downT < 450 && p.btn === 0 && this.ptrs.size === 0 && this.onTap) this.onTap(this.ndc(e), e);
     };
     d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up);
     d.addEventListener('wheel', e => { e.preventDefault(); this.zoom = Math.max(0.12, Math.min(4, this.zoom * Math.exp(e.deltaY * 0.0011))); this.idle = 0; }, { passive: false });

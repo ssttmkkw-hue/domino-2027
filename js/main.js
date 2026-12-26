@@ -129,6 +129,7 @@ async function boot() {
   });
   G.on('start', () => { for (const e of G.starters) if (e.batch && !e.dead) G.glow(e, 0.4, 0, 3); });
   G.on('done', () => {
+    cam.finishPicture();
     app.plays[G.def.id] = (app.plays[G.def.id] || 0) + 1;
     G.slowFx = 1;
     if (G.def.onDone) { G.def.onDone(G); return; }

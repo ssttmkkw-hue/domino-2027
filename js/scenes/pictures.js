@@ -104,25 +104,30 @@ export function tiles(a, b, c, d) {
 }
 
 // 每列只推第一张，后续完全由碰撞传播。延迟采用模拟时钟，随暂停和慢放同步。
-export function postcard(id, name, zh, env, rows, delay, ink, paper) {
+export function postcard(id, name, zh, env, rows, delay, ink, paper, accent) {
+  const valid = accent ? /^[012]+$/ : /^[01]+$/;
+  if (rows.length < 2 || rows.some(row => row.length !== rows[0].length || !valid.test(row))) {
+    throw new Error(zh + '：贺卡行宽或色号无效');
+  }
   return {
     id, name, zh, env, style: 'ceramic', melody: false, hint: 'tap', quiet: 0.32,
     cam: { pitch: 0.95, yaw: 0, follow: false, spin: 0, runPitch: 1.45, finish: 'top' },
     build(B, G) {
       const w = rows[0].length, h = rows.length, x = -h * 0.26;
       const lead = B.run([[x - 6, 0], [x - 1.6, 0]], { starter: true, color: '#ffbf51' });
-      // 同一行只用两种背色，整张贺卡共用一种正色。
+      // 同一行按色号复用背色，整张贺卡共用一种正色。
       const face = new G.THREE.Color('#f3ecda');
       const gradient = ([a, b]) => {
         const start = new G.THREE.Color(a), end = new G.THREE.Color(b);
         return rows.map((_, r) => start.clone().lerp(end, r / (h - 1)));
       };
-      const foreground = gradient(ink), background = gradient(paper);
+      const palette = [gradient(paper), gradient(ink)];
+      if (accent) palette.push(gradient(accent));
       const heads = [];
       for (let c = 0; c < w; c++) {
         const z = ((w - 1) / 2 - c) * 0.56;
         rows.forEach((row, r) => {
-          const color2 = row[c] === '1' ? foreground[r] : background[r];
+          const color2 = palette[row[c]][r];
           const e = B.domino(x + r * 0.52, z, 0, { style: 'pastel', color: face, color2 });
           e.field = true;
           if (!r) heads.push(e);

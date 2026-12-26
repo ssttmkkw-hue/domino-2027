@@ -6,6 +6,7 @@ const PI = Math.PI, TAU = PI * 2;
 const C = [48, 55], F = [41, 48], Gs = [43, 50], Am = [45, 52];
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const steps = mel => mel.notes.reduce((s, q) => s + q[1], 0);
+const portrait = pts => pts.map(([x, z]) => [z, -x]);
 
 // Original festive tunes in the pentatonic "greeting song" style. Notes are [midi, eighth-note steps].
 const GX_A = [[67, 2], [69, 2], [72, 2], [69, 2], [67, 2], [64, 2], [67, 4]];
@@ -37,6 +38,17 @@ const LUOGU = { notes: [...LG_A, ...LG_B, ...LG_C, ...LG_A, ...LG_B, [67, 1], [6
 const CH_A = [[76, 2], [74, 2], [72, 2], [69, 2], [72, 4], [67, 4]];
 const CH_B = [[69, 2], [72, 2], [74, 2], [76, 2], [74, 4], [72, 4]];
 const CHIME = { notes: [...CH_A, ...CH_B, ...CH_A, [74, 2], [72, 2], [69, 2], [67, 2], [64, 2], [67, 2], [72, 8]], chords: [C, F, C, Gs, Am, F, C, Gs, C] };
+
+const PC_A = [[64, 2], [67, 2], [69, 2], [72, 2], [69, 2], [67, 2], [64, 4]];
+const PC_B = [[67, 2], [69, 2], [72, 2], [74, 2], [72, 2], [69, 2], [67, 4]];
+const PC_C = [[72, 2], [69, 2], [67, 2], [64, 2], [67, 2], [69, 2], [72, 4]];
+const PC_D = [[69, 2], [67, 2], [64, 2], [62, 2], [64, 2], [67, 2], [60, 4]];
+const PAPER = { notes: [...PC_A, ...PC_B, ...PC_C, ...PC_D, ...PC_A, ...PC_B, [67, 2], [64, 2], [62, 2], [64, 2], [62, 2], [60, 2], [60, 8]], chords: [C, C, F, C, Gs, C, F, Gs, C, C, F, C, Gs, C, C] };
+
+const LN_A = [[60, 1], [67, 1], [60, 1], [67, 1], [64, 2], [60, 2]];
+const LN_B = [[62, 1], [64, 1], [67, 1], [69, 1], [67, 2], [64, 2]];
+const LN_C = [[72, 1], [69, 1], [67, 1], [64, 1], [67, 2], [72, 2]];
+const LION = { notes: [...LN_A, ...LN_B, ...LN_C, ...LN_A, ...LN_B, [67, 1], [69, 1], [72, 2], [69, 1], [67, 1], [64, 2], [62, 2], [60, 2], [60, 4]], chords: [C, C, Gs, C, F, C, Gs, C, F, Gs, C] };
 
 function fitLen(make, len, lo, hi) {
   for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (P.length(make(mid)) < len) lo = mid; else hi = mid; }
@@ -80,12 +92,20 @@ function meander(a, { p = 1.8, ratio = 0.66, rc = 1 } = {}) {
   return rounded(v, rc);
 }
 
-// Nested lantern: a hanging tassel, then rounded rectangles taller than wide, winding inward.
-function lanternNest(a, { p = 1.72, ratio = 1.28, rc = 1.05 } = {}) {
-  const body = meander(a, { p, ratio, rc });
-  const [x, z] = body[0], tass = [];
-  for (let i = 7; i >= 1; i--) tass.push([x, z + 0.42 * i]);
-  return P.concat(tass, body);
+// Tall lantern meander: hanging tassel, then a squared spiral with a fixed gap so corners stay wide.
+function lanternMeander(a) {
+  const body = meander(a, { p: 1.78, ratio: 1.26, rc: 1.08 });
+  const [x0, z0] = body[0];
+  return portrait(P.concat([[x0, z0 + 3.8], [x0, z0 + 1.9]], body));
+}
+// Window meander: same reliable spiral, a little squarer, dressed later as a paper-cut lattice.
+function windowMeander(a) {
+  return portrait(meander(a, { p: 1.8, ratio: 1.14, rc: 1.06 }));
+}
+function pathBox(pts) {
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (const [x, z] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  return { x0, x1, z0, z1, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0 };
 }
 // Hanging firecracker string: a tall sine wave that reads as a fuse on a portrait screen.
 function crackerString(s) {
@@ -110,19 +130,28 @@ function dragonPath(s) {
   const hh = Math.atan2(end[1] - pre[1], end[0] - pre[0]);
   return P.concat(pts, hook, [[end[0] + Math.cos(hh) * 3.2, end[1] + Math.sin(hh) * 3.2]]);
 }
+// Lion dance: bouncing hops along the portrait axis.
+function lionPath(s) {
+  const L = 15.5 * s, pts = [], n = 280;
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    pts.push([-L / 2 + L * u, Math.sin(u * PI * 5) * 2.85 * s]);
+  }
+  return pts;
+}
 // Concentric rings: stay on each circle, then ease inward so headings never snap.
-function gongRings(turns, { rMax = 11.2, gap = 1.9 } = {}) {
+function gongRings(turns, { rMax = 11.2, gap = 1.9, rMin = 3.6 } = {}) {
   const pts = [], n = Math.ceil(turns * 140);
   for (let i = 0; i <= n; i++) {
     const u = i / n, a = -PI / 2 + u * turns * TAU, ring = Math.min(turns - 1e-6, u * turns), k0 = ring - Math.floor(ring);
-    const r0 = rMax - Math.floor(ring) * gap, r1 = r0 - gap, k = k0 < 0.8 ? 0 : (k0 - 0.8) / 0.2, e = k * k * (3 - 2 * k);
-    const r = Math.max(2.8, r0 + (r1 - r0) * e);
+    const r0 = rMax - Math.floor(ring) * gap, r1 = r0 - gap, k = k0 < 0.78 ? 0 : (k0 - 0.78) / 0.22, e = k * k * (3 - 2 * k);
+    const r = Math.max(rMin, r0 + (r1 - r0) * e);
     pts.push([Math.cos(a) * r, Math.sin(a) * r]);
   }
   return pts;
 }
-function chimeSpiral(turns) { return P.spiral(0, 0, 2.1, 2.1 + turns * 1.85, turns, -PI / 2, 1); }
-function fuMeander(a) { return meander(a, { p: 1.78, ratio: 1.18, rc: 0.95 }); }
+function chimeSpiral(turns) { return P.spiral(0, 0, 2.4, 2.4 + turns * 1.9, turns, -PI / 2, 1); }
+function fuMeander(a) { return portrait(meander(a, { p: 1.78, ratio: 1.08, rc: 1.02 })); }
 
 function lanternMesh(B, x, z, s = 1, lit = 0.55) {
   const g = B.group(
@@ -151,6 +180,48 @@ function fuPlaque(B, x, z, ry = 0) {
   );
   g.position.set(x, 0, z); g.rotation.y = ry; B.deco(g); return g;
 }
+function drumPad(B, x, z) {
+  B.deco(B.mesh('cyl', 1.05, 0.42, 1.05, '#8f1a2e', { p: [x, 0.22, z] }));
+  B.deco(B.mesh('cyl', 1.12, 0.08, 1.12, '#ffcf6b', { p: [x, 0.46, z], metal: 0.4, rough: 0.35 }));
+  B.deco(B.mesh('cyl', 0.92, 0.06, 0.92, '#f3d7a0', { p: [x, 0.52, z] }));
+}
+function lanternFrame(B, pts) {
+  const b = pathBox(pts);
+  const top = b.x1 + 1.35, bot = b.x0 - 1.25;
+  const gold = (sx, sz, x, z) => B.deco(B.mesh('box', sx, 0.12, sz, '#ffcf6b', { p: [x, 0.1, z], metal: 0.48, rough: 0.3, extra: { emissive: '#ffb347', emissiveIntensity: 0.28 } }));
+  gold(0.2, Math.min(7.2, b.d * 0.42), top, b.cz);
+  gold(0.2, Math.min(7.2, b.d * 0.42), bot, b.cz);
+  B.deco(B.mesh('cyl', 0.05, 1.45, 0.05, '#ffcf6b', { p: [top + 0.8, 0.76, b.cz], metal: 0.42, rough: 0.34 }));
+  B.deco(B.mesh('cyl', 0.22, 0.1, 0.22, '#ffcf6b', { p: [top + 1.48, 0.12, b.cz], metal: 0.4, rough: 0.35 }));
+  for (let i = 0; i < 6; i++) B.deco(B.mesh('cyl', 0.04, 0.5, 0.04, i % 2 ? '#d8334a' : '#ffcf6b', { p: [bot - 0.34 - i * 0.24, 0.24, b.cz], metal: 0.35, rough: 0.35 }));
+}
+function windowLattice(B, pts) {
+  const b = pathBox(pts), pad = 1.55;
+  const x0 = b.x0 - pad, x1 = b.x1 + pad, z0 = b.z0 - pad, z1 = b.z1 + pad;
+  const bar = (sx, sy, sz, x, z, color = '#c2304a') => B.deco(B.mesh('box', sx, sy, sz, color, { p: [x, 0.08, z], metal: color === '#ffcf6b' ? 0.42 : 0, rough: 0.38 }));
+  bar(0.22, 0.12, b.d + pad * 2, x0, b.cz);
+  bar(0.22, 0.12, b.d + pad * 2, x1, b.cz);
+  bar(b.w + pad * 2, 0.12, 0.22, b.cx, z0);
+  bar(b.w + pad * 2, 0.12, 0.22, b.cx, z1);
+  bar(0.1, 0.07, Math.min(6.2, b.d * 0.48), b.cx, b.cz, '#ffcf6b');
+  bar(Math.min(5.2, b.w * 0.48), 0.07, 0.1, b.cx, b.cz, '#ffcf6b');
+  bar(0.08, 0.06, Math.min(4.2, b.d * 0.32), b.cx - 1.7, b.cz, '#ffcf6b');
+  bar(0.08, 0.06, Math.min(4.2, b.d * 0.32), b.cx + 1.7, b.cz, '#ffcf6b');
+  bar(Math.min(3.6, b.w * 0.3), 0.06, 0.08, b.cx, b.cz - 1.7, '#ffcf6b');
+  bar(Math.min(3.6, b.w * 0.3), 0.06, 0.08, b.cx, b.cz + 1.7, '#ffcf6b');
+  for (const [x, z] of [[x0, z0], [x0, z1], [x1, z0], [x1, z1]]) {
+    B.deco(B.mesh('box', 0.42, 0.08, 0.42, '#ffcf6b', { p: [x, 0.1, z], rot: [0, PI / 4, 0], metal: 0.4, rough: 0.35 }));
+  }
+}
+function lionHead(B, head) {
+  const hx = head.x, hz = head.z, c = Math.cos(head.h), s = Math.sin(head.h);
+  B.deco(B.mesh('ball', 0.62, 0.48, 0.62, '#d8334a', { p: [hx, 0.34, hz], extra: { emissive: '#ff6a3a', emissiveIntensity: 0.42 } }));
+  B.deco(B.mesh('ball', 0.22, 0.18, 0.22, '#ffcf6b', { p: [hx + c * 0.38, 0.4, hz + s * 0.38], metal: 0.28, rough: 0.35 }));
+  B.deco(B.mesh('ball', 0.16, 0.2, 0.1, '#8f1a2e', { p: [hx - s * 0.42, 0.52, hz + c * 0.42] }));
+  B.deco(B.mesh('ball', 0.16, 0.2, 0.1, '#8f1a2e', { p: [hx + s * 0.42, 0.52, hz - c * 0.42] }));
+  B.deco(B.mesh('ball', 0.08, 0.08, 0.08, '#1a0a10', { p: [hx + c * 0.22 - s * 0.18, 0.48, hz + s * 0.22 + c * 0.18] }));
+  B.deco(B.mesh('ball', 0.08, 0.08, 0.08, '#1a0a10', { p: [hx + c * 0.22 + s * 0.18, 0.48, hz + s * 0.22 - c * 0.18] }));
+}
 function dressCourt(B, bounds, lamps) {
   const { cx, cz, r } = bounds, n = 6;
   for (let i = 0; i < n; i++) {
@@ -174,8 +245,8 @@ function celebrateNY(lv, G) {
   const cols = ['#ffd27a', '#ff8fa3', '#fff3d0', '#ffb347', '#ff6b81'];
   for (let i = 0; i < 8; i++) G.after(0.18 + i * 0.36, () => G.fx.firework(b.cx + (R() - 0.5) * b.r * 1.5, 4.4 + R() * 3.6, b.cz + (R() - 0.5) * b.r * 1.5, [0.02, 0.08, 0.12, 0.0, 0.95][i % 5]));
   for (let i = 0; i < 50; i++) G.after(R() * 2.8, () => G.fx.emit(b.cx + (R() - 0.5) * b.r * 1.8, 7 + R() * 3, b.cz + (R() - 0.5) * b.r * 1.8, (R() - 0.5) * 1.1, -0.55, (R() - 0.5) * 1.1, cols[(R() * cols.length) | 0], 0.12, 3.6, 1.1, 0.5));
-  G.audio.one('gong', 0.42, 0.72, b.cx, 1, b.cz);
-  [0, 4, 7, 12, 16, 19].forEach((s, i) => G.after(0.1 + i * 0.12, () => G.audio.note(key + s, 'bell', 0.38 - i * 0.03)));
+  G.audio.one('gong', 0.28, 0.78, b.cx, 1, b.cz);
+  [0, 4, 7, 12, 16, 19].forEach((s, i) => G.after(0.1 + i * 0.12, () => G.audio.note(key + s, 'bell', 0.32 - i * 0.025)));
   G.emit('greet');
 }
 
@@ -189,7 +260,7 @@ function songNY(o) {
       const sam = P.resample(pts, 0.6, { fit: true }), [n0, n1] = o.notes || ['#ffd76a', '#fff0c2'], c0 = new T.Color(n0), c1 = new T.Color(n1);
       const ents = assign(G, B, sam, o.mel, { per: o.per, bar: o.bar || 8, off: o.off || 0, tr: o.tr || 0, timbre: o.timbre, mute: o.mute, pal: o.pal ? o.pal(G) : t => c0.clone().lerp(c1, (t * 3) % 1) });
       lv.fin = false; lv.lamps = []; lv.sam = sam; lv.ents = ents;
-      const bounds = boundsOf(pts, o.pad || 1.4);
+      const bounds = boundsOf(pts, o.pad || 1.6);
       dressCourt(B, bounds, lv.lamps);
       if (o.dress) o.dress(B, G, sam, pts, lv);
       if (o.after) o.after(B, G, sam, lv);
@@ -197,7 +268,6 @@ function songNY(o) {
     },
     onHit(e, G) {
       playChord(e, G);
-      if (e.chord) G.audio.one('gong', 0.16, 1.15, e.x, e.y, e.z);
       if (o.hit) o.hit(e, G, lv);
     },
     onDone(G) { celebrateNY(lv, G); if (o.done) o.done(G, lv); },
@@ -224,49 +294,64 @@ export const NEWYEAR_META = [
   { id: 'dragon', notes: DRAGON.notes, chords: DRAGON.chords },
   { id: 'luogu', notes: LUOGU.notes, chords: LUOGU.chords },
   { id: 'chimes', notes: CHIME.notes, chords: CHIME.chords },
+  { id: 'papercut', notes: PAPER.notes, chords: PAPER.chords },
+  { id: 'liondance', notes: LION.notes, chords: LION.chords },
 ];
 
 export const newyear = [
   songNY({
-    id: 'gongxi', name: 'Lantern Congratulations', zh: '灯笼·恭喜', env: 'lunar', style: 'ceramic',
+    id: 'gongxi', name: 'Lantern Song', zh: '灯笼·恭喜', env: 'lunar', style: 'ceramic',
     mel: GONGXI, per: 3, bar: 8, tr: 0, timbre: 'kalimba', mute: '#c2304a', notes: ['#ffd76a', '#fff0c2'],
-    blurb: 'A lantern-shaped nest of red and gold dominoes.',
-    slack: 4, shape: len => fitLen(lanternNest, len, 4.5, 16),
-    cam: { pitch: 0.88, follow: 13, followPitch: 0.7, radial: [0, 0], zoom: 0.9 },
-    hit(e, G) { if (e.note != null) G.audio.note(e.note + 12, 'chime', 0.12, e.x, e.y, e.z); },
+    blurb: 'A lantern court of red and gold dominoes.',
+    slack: 5, shape: len => fitLen(lanternMeander, len, 5, 16),
+    cam: { pitch: 0.9, yaw: 0, follow: 13, followPitch: 0.72, radial: [0, 0], zoom: 0.86 },
+    pad: 3.1,
+    dress(B, G, sam, pts, lv) {
+      lv.lamps.push(lanternMesh(B, 0, 0, 1.55, 0.72));
+      lanternFrame(B, pts);
+      lanternMesh(B, 0, -3.4, 0.85, 0.5);
+      lanternMesh(B, 0, 3.4, 0.85, 0.5);
+    },
+    hit(e, G) { if (e.chord) G.audio.note(e.note + 12, 'chime', 0.1, e.x, e.y, e.z); },
   }),
   songNY({
     id: 'bainian', name: 'New Year Visit', zh: '拜年调', env: 'lunar', style: 'ceramic',
     mel: BAINIAN, per: 3, bar: 8, tr: 2, timbre: 'bell', mute: '#a01b2e', notes: ['#ffe9a8', '#ffbf4a'],
     slack: 5, shape: len => fitLen(fuMeander, len, 5, 16),
-    cam: { pitch: 0.84, follow: 14, followPitch: 0.7, radial: [0, 0] },
-    dress(B, G, sam, pts, lv) { fuPlaque(B, 0, 0, 0); lv.lamps.push(lanternMesh(B, 0, -1.6, 1.15, 0.5)); },
-    hit(e, G) { if (e.chord) G.audio.one('fengling', 0.22, 1.05, e.x, e.y, e.z); },
+    cam: { pitch: 0.88, yaw: 0, follow: 14, followPitch: 0.7, radial: [0, 0] },
+    dress(B, G, sam, pts, lv) { fuPlaque(B, 0, 0, 0); lv.lamps.push(lanternMesh(B, 0, -1.8, 1.2, 0.55)); },
+    hit(e, G) { if (e.chord) G.audio.one('fengling', 0.14, 1.0, e.x, e.y, e.z); },
   }),
   songNY({
-    id: 'cracker', name: 'Firecracker Chain', zh: '鞭炮串', env: 'eve', style: 'ceramic',
+    id: 'cracker', name: 'Firecrackers', zh: '鞭炮串', env: 'eve', style: 'ceramic',
     mel: CRACK, per: 3, bar: 8, tr: 0, timbre: 'marimba', mute: '#8f1a3a', notes: ['#ff6b4a', '#ffd27a'],
     slack: 3, shape: len => fitLen(crackerString, len, 0.8, 8),
-    cam: { pitch: 0.9, yaw: 0, follow: 18, followPitch: 0.72, axis: true, spin: 0 },
+    cam: { pitch: 0.94, yaw: 0, follow: 24, followPitch: 0.76, axis: true, spin: 0, zoom: 1.16 },
+    pad: 2.2,
     dress(B, G, sam) {
       sam.forEach((p, i) => {
-        if (i % 5 !== 2) return;
-        const nx = Math.cos(p.h + PI / 2), nz = Math.sin(p.h + PI / 2), side = (i % 10 < 5 ? 1 : -1) * 0.72;
-        B.deco(B.mesh('cyl', 0.11, 0.52, 0.11, i % 10 < 5 ? '#d8334a' : '#ffcf6b', { p: [p.x + nx * side, 0.28, p.z + nz * side] }));
+        if (i % 4 !== 2) return;
+        const nx = Math.cos(p.h + PI / 2), nz = Math.sin(p.h + PI / 2), side = (i % 8 < 4 ? 1 : -1) * 0.78;
+        B.deco(B.mesh('cyl', 0.13, 0.62, 0.13, i % 8 < 4 ? '#d8334a' : '#ffcf6b', { p: [p.x + nx * side, 0.32, p.z + nz * side] }));
       });
     },
     hit(e, G) {
       if (e.note == null) return;
-      G.audio.one('cracker', 0.38, 0.9 + Math.random() * 0.35, e.x, e.y, e.z);
-      G.fx.burst(e.x, 0.35, e.z, { n: 8, colors: ['#ffd27a', '#ff6b4a', '#fff3d0'], speed: 2.4, up: 2.2, size: 0.1, life: 0.55, grav: 3 });
+      G.audio.one('cracker', 0.22, 0.92 + Math.random() * 0.22, e.x, e.y, e.z);
+      G.fx.burst(e.x, 0.35, e.z, { n: 7, colors: ['#ffd27a', '#ff6b4a', '#fff3d0'], speed: 2.2, up: 2.0, size: 0.09, life: 0.5, grav: 3 });
     },
   }),
   songNY({
     id: 'dragon', name: 'Dragon Dance', zh: '舞龙', env: 'lunar', style: 'ceramic',
     mel: DRAGON, per: 3, bar: 8, tr: 0, timbre: 'pluck', mute: '#c2304a', notes: ['#ffcf6b', '#ff8a4a'],
     slack: 6, shape: len => fitLen(dragonPath, len, 0.7, 8),
-    cam: { pitch: 0.78, yaw: 0, follow: 16, followPitch: 0.64, axis: true, spin: 0 },
+    cam: { pitch: 0.82, yaw: 0, follow: 20, followPitch: 0.68, axis: true, spin: 0, zoom: 1.14 },
+    pad: 2.2,
     dress(B, G, sam) {
+      const head = sam[0];
+      B.deco(B.mesh('ball', 0.58, 0.42, 0.52, '#ffcf6b', { p: [head.x, 0.32, head.z], extra: { emissive: '#ff8a3a', emissiveIntensity: 0.4 } }));
+      B.deco(B.mesh('ball', 0.16, 0.22, 0.1, '#d8334a', { p: [head.x - Math.sin(head.h) * 0.38, 0.5, head.z + Math.cos(head.h) * 0.38] }));
+      B.deco(B.mesh('ball', 0.16, 0.22, 0.1, '#d8334a', { p: [head.x + Math.sin(head.h) * 0.38, 0.5, head.z - Math.cos(head.h) * 0.38] }));
       sam.forEach((p, i) => {
         if (i % 8 !== 0) return;
         const s = 0.28 + (i % 24 === 0 ? 0.1 : 0);
@@ -274,35 +359,71 @@ export const newyear = [
       });
     },
     after(B, G, sam, lv) { pearlFinish(B, G, sam, lv, { tint: '#ffe27a' }); },
-    hit(e, G) { if (e.gong) { G.audio.one('gong', 0.5, 0.8, e.x, e.y, e.z); G.fx.firework(e.x, 4.2, e.z, 0.08); } },
+    hit(e, G) { if (e.gong) { G.audio.one('gong', 0.32, 0.82, e.x, e.y, e.z); G.fx.firework(e.x, 4.2, e.z, 0.08); } },
     doneDelay: 3.4,
   }),
   songNY({
     id: 'luogu', name: 'Drums and Gongs', zh: '锣鼓喧天', env: 'eve', style: 'metal',
-    mel: LUOGU, per: 3, bar: 8, tr: 0, timbre: 'marimba', mute: '#5c4030', notes: ['#f0cf7a', '#e39b6b'],
-    slack: 3, shape: len => fitLen(t => gongRings(t, { rMax: 6.2, gap: 1.55 }), len, 1.4, 5.5),
+    mel: LUOGU, per: 3, bar: 8, tr: 0, timbre: 'marimba', mute: '#8a6230', notes: ['#f0cf7a', '#e39b6b'],
+    slack: 3, shape: len => fitLen(t => gongRings(t, { rMax: 7.1, gap: 1.72, rMin: 3.7 }), len, 1.5, 5.8),
     cam: { pitch: 0.92, follow: 13, followPitch: 0.72, radial: [0, 0], zoom: 0.92 },
-    dress(B, G, sam, pts, lv) {
-      B.deco(B.mesh('cyl', 1.15, 0.12, 1.15, '#c9a36a', { p: [0, 0.08, 0], metal: 0.7, rough: 0.3 }));
-      B.deco(B.mesh('cyl', 0.95, 0.08, 0.95, '#ffcf6b', { p: [0, 0.16, 0], metal: 0.85, rough: 0.22, extra: { emissive: '#ffb347', emissiveIntensity: 0.35 } }));
+    dress(B) {
+      B.deco(B.mesh('cyl', 1.2, 0.12, 1.2, '#c9a36a', { p: [0, 0.08, 0], metal: 0.7, rough: 0.3 }));
+      B.deco(B.mesh('cyl', 0.98, 0.08, 0.98, '#ffcf6b', { p: [0, 0.16, 0], metal: 0.85, rough: 0.22, extra: { emissive: '#ffb347', emissiveIntensity: 0.35 } }));
     },
     hit(e, G) {
-      if (e.chord) G.audio.one('gong', 0.28, 0.85, e.x, e.y, e.z);
+      if (e.chord) G.audio.one('gong', 0.18, 0.88, e.x, e.y, e.z);
+      else if (e.note != null && e.order % 6 === 0) G.audio.one('drum', 0.16, 0.95, e.x, e.y, e.z);
     },
   }),
   songNY({
-    id: 'chimes', name: 'Spring Wind Chimes', zh: '风铃迎春', env: 'lunar', style: 'crystal',
+    id: 'chimes', name: 'Wind Chimes', zh: '风铃迎春', env: 'lunar', style: 'crystal',
     mel: CHIME, per: 4, bar: 8, tr: 0, timbre: 'chime', mute: '#c2304a', notes: ['#ffe9a8', '#fff6de'], quiet: 0.28,
     slack: 4, shape: len => fitLen(chimeSpiral, len, 2.2, 8),
     cam: { pitch: 0.8, follow: 14, followPitch: 0.7, radial: [0, 0] },
     dress(B, G, sam) {
       sam.forEach((p, i) => {
-        if (i % 10 !== 0) return;
-        const h = 1.6 + (i % 30) * 0.02;
-        B.deco(B.mesh('cyl', 0.025, h, 0.025, '#ffcf6b', { p: [p.x, h / 2 + 0.9, p.z], metal: 0.6, rough: 0.3 }));
-        B.deco(B.mesh('cyl', 0.09, 0.28, 0.09, '#fff6de', { p: [p.x, 0.85, p.z], metal: 0.75, rough: 0.2, extra: { emissive: '#ffe9a8', emissiveIntensity: 0.4 } }));
+        if (i % 12 !== 0) return;
+        const h = 1.85 + (i % 36) * 0.018;
+        B.deco(B.mesh('cyl', 0.03, h, 0.03, '#ffcf6b', { p: [p.x, h / 2 + 0.95, p.z], metal: 0.6, rough: 0.3 }));
+        B.deco(B.mesh('cyl', 0.12, 0.36, 0.12, '#fff6de', { p: [p.x, 0.92, p.z], metal: 0.75, rough: 0.2, extra: { emissive: '#ffe9a8', emissiveIntensity: 0.45 } }));
       });
     },
-    hit(e, G) { if (e.note != null) G.audio.one('fengling', 0.2, 0.95 + (e.note % 5) * 0.04, e.x, e.y, e.z); },
+    hit(e, G) { if (e.note != null && e.order % 8 === 0) G.audio.one('fengling', 0.12, 0.98 + (e.note % 5) * 0.03, e.x, e.y, e.z); },
+  }),
+  songNY({
+    id: 'papercut', name: 'Paper-cut Spring', zh: '窗花·迎春', env: 'lunar', style: 'ceramic',
+    mel: PAPER, per: 3, bar: 8, tr: 0, timbre: 'piano', mute: '#b4233a', notes: ['#ffe9a8', '#ffd27a'],
+    slack: 5, shape: len => fitLen(windowMeander, len, 5, 16),
+    cam: { pitch: 0.9, yaw: 0, follow: 14, followPitch: 0.72, radial: [0, 0], zoom: 0.86 },
+    pad: 3.0,
+    dress(B, G, sam, pts) {
+      fuPlaque(B, 0, 0, 0);
+      windowLattice(B, pts);
+      couplet(B, -2.6, 0, 0.2); couplet(B, 2.6, 0, -0.2);
+    },
+    hit(e, G) { if (e.chord) G.audio.note((e.note || 64) + 7, 'kalimba', 0.16, e.x, e.y, e.z); },
+  }),
+  songNY({
+    id: 'liondance', name: 'Lion Drums', zh: '醒狮擂鼓', env: 'eve', style: 'ceramic',
+    mel: LION, per: 3, bar: 8, tr: 0, timbre: 'marimba', mute: '#8f1a3a', notes: ['#ffcf6b', '#ff8a4a'],
+    slack: 4, shape: len => fitLen(lionPath, len, 0.8, 8),
+    cam: { pitch: 0.9, yaw: 0, follow: 20, followPitch: 0.72, axis: true, spin: 0, zoom: 1.14 },
+    pad: 2.4,
+    dress(B, G, sam) {
+      const head = sam[0], tailP = sam[sam.length - 1];
+      lionHead(B, head);
+      drumPad(B, tailP.x + Math.cos(tailP.h) * 2.1 - Math.sin(tailP.h) * 2.0, tailP.z + Math.sin(tailP.h) * 2.1 + Math.cos(tailP.h) * 2.0);
+      sam.forEach((p, i) => {
+        if (i % 10 !== 4) return;
+        B.deco(B.mesh('cyl', 0.1, 0.46, 0.1, i % 20 < 10 ? '#d8334a' : '#ffcf6b', { p: [p.x, 0.24, p.z] }));
+      });
+    },
+    after(B, G, sam, lv) { pearlFinish(B, G, sam, lv, { tint: '#ffcf6b' }); },
+    hit(e, G) {
+      if (e.note != null) G.audio.one('drum', e.chord ? 0.22 : 0.12, 0.92 + (e.note % 4) * 0.04, e.x, e.y, e.z);
+      if (e.gong) { G.audio.one('gong', 0.3, 0.8, e.x, e.y, e.z); G.fx.firework(e.x, 4.0, e.z, 0.1); }
+    },
+    doneDelay: 3.4,
   }),
 ];

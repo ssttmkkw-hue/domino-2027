@@ -111,13 +111,19 @@ export function postcard(id, name, zh, env, rows, delay, ink, paper) {
     build(B, G) {
       const w = rows[0].length, h = rows.length, x = -h * 0.26;
       const lead = B.run([[x - 6, 0], [x - 1.6, 0]], { starter: true, color: '#ffbf51' });
+      // 同一行只用两种背色，整张贺卡共用一种正色。
+      const face = new G.THREE.Color('#f3ecda');
+      const gradient = ([a, b]) => {
+        const start = new G.THREE.Color(a), end = new G.THREE.Color(b);
+        return rows.map((_, r) => start.clone().lerp(end, r / (h - 1)));
+      };
+      const foreground = gradient(ink), background = gradient(paper);
       const heads = [];
       for (let c = 0; c < w; c++) {
         const z = ((w - 1) / 2 - c) * 0.56;
         rows.forEach((row, r) => {
-          const palette = row[c] === '1' ? ink : paper;
-          const color2 = new G.THREE.Color(palette[0]).lerp(new G.THREE.Color(palette[1]), r / (h - 1));
-          const e = B.domino(x + r * 0.52, z, 0, { style: 'pastel', color: '#f3ecda', color2 });
+          const color2 = row[c] === '1' ? foreground[r] : background[r];
+          const e = B.domino(x + r * 0.52, z, 0, { style: 'pastel', color: face, color2 });
           e.field = true;
           if (!r) heads.push(e);
         });

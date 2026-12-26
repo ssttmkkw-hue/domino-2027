@@ -606,6 +606,39 @@ const EXTRA = [
     const left = c < 11, d = left ? c - 5 : 17 - c;
     return (left ? 0 : 0.24) + (d <= 0 ? -d * 0.16 : 1 + (d - 1) * 0.24);
   }, ['#ff7995', '#e81955'], ['#191039', '#351144'], ['#ffffff', '#ffe392']),
+  postcard('liftoff', 'Liftoff', '星火升空', 'night', [
+    '000000000000000000000',
+    '000000000020000000000',
+    '000000000222000000000',
+    '000200002222200002000',
+    '002220002222200022200',
+    '000200011111110002000',
+    '000000011111110000000',
+    '000000111000111000000',
+    '000000110222011000000',
+    '000000110222011000000',
+    '000000111000111000000',
+    '020000111111111000020',
+    '000000111111111000000',
+    '000002111111111200000',
+    '000022111111111220000',
+    '000222111111111222000',
+    '000220222222222022000',
+    '000200000000000002000',
+    '000000002222200000000',
+    '000000022121220000000',
+    '000000021111120000000',
+    '000000002121200000000',
+    '000200002121200002000',
+    '002220000222000022200',
+    '000200000020000002000',
+    '000000000020000000000',
+    '000000000000000000000',
+  ], (c, w) => {
+    // 舷窗与机身先展开，停一拍后从星空两端向内收拢，最后接上尾翼。
+    const d = Math.abs(c - (w - 1) / 2);
+    return d <= 4 ? d * 0.14 : 0.84 + (10 - d) * 0.18;
+  }, ['#f4ffff', '#83eaff'], ['#0b163d', '#381959'], ['#ffdf65', '#ff6935']),
   postcard('wishes', 'New Year Wishes', '新年快乐', 'lunar', tiles(HAN.新, HAN.年, HAN.快, HAN.乐),
     (c, w) => Math.min(c, w - 1 - c) * 0.13, ['#ffffee', '#ffdb7a'], ['#95152c', '#610934']),
   // 先勾出灯笼两侧，再从左到右点亮春字，流苏随中间牌列落下。
@@ -773,7 +806,7 @@ const ORDER = {
   classic: ['wood', 'rainbow', 'galaxy', 'lotus', 'cherry'],
   music: ['xinnian', 'crystal', 'jingle', 'joy', 'jasmine', 'twinkle', 'tigers', 'callresponse', 'mulberry', 'lavender', 'threeships'],
   machine: ['machine', 'giant', 'gallery', 'planet', 'express', 'chimes', 'slide', 'junction', 'drawbridge', 'fireworks'],
-  picture: ['reveal', 'fu', 'window', 'citylights', 'paint', 'midnight', 'orbit', 'hourglass', 'tulip', 'butterfly', 'beacon', 'heartbeat', 'ram', 'lantern', 'wishes', 'hello'],
+  picture: ['reveal', 'fu', 'window', 'citylights', 'paint', 'midnight', 'orbit', 'hourglass', 'tulip', 'butterfly', 'beacon', 'heartbeat', 'liftoff', 'ram', 'lantern', 'wishes', 'hello'],
 };
 const ALL = [...BASE, ...EXTRA, ...relays];
 export const LEVELS = CATS.flatMap(c => ORDER[c.id].map(id => ({ ...ALL.find(l => l.id === id), cat: c.id })));

@@ -65,3 +65,11 @@ assert.deepEqual(Array.from({ length: 23 }, (_, c) => heart.get(c)), [
   2480, 2200, 1960, 1720, 1480, 1240, 240, 400, 560, 720, 880, 1040,
 ]);
 console.log('心跳两瓣起拍与心尖收尾时序通过');
+
+const liftoff = columnTimes('liftoff', 27);
+assert.equal(liftoff.size, 21);
+assert.deepEqual(Array.from({ length: 21 }, (_, c) => liftoff.get(c)), [
+  840, 1020, 1200, 1380, 1560, 1740, 560, 420, 280, 140, 0,
+  140, 280, 420, 560, 1740, 1560, 1380, 1200, 1020, 840,
+]);
+console.log('星火升空机身展开与尾翼合拢时序通过');

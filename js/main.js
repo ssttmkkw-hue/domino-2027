@@ -147,7 +147,16 @@ async function boot() {
   const unlock = () => audio.unlock();
   for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, unlock, { capture: true, passive: true });
   document.addEventListener('WeixinJSBridgeReady', unlock, false);
-  document.addEventListener('visibilitychange', () => { audio.background(document.hidden); if (document.hidden && G.state === 'running' && !G.paused) { G.paused = true; G.emit('pause', true); } });
+  let last = null;
+  document.addEventListener('visibilitychange', () => {
+    // 切回前台后重新采样帧间隔，避免把后台时间算进倒放、镜头和画质判定。
+    last = null;
+    audio.background(document.hidden);
+    if (document.hidden && G.state === 'running' && !G.paused) {
+      G.paused = true;
+      G.emit('pause', true);
+    }
+  });
 
   const ui = initUI(app, { audio });
   app.ui = ui;
@@ -162,9 +171,11 @@ async function boot() {
   setTimeout(() => document.getElementById('loading').remove(), 900);
 
   // --- main loop ---
-  let last = performance.now(), slowN = 0;
+  let slowN = 0;
   function tick(now) {
     requestAnimationFrame(tick);
+    if (document.hidden) return;
+    if (last === null) { last = now; return; }
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     if (dt <= 0) return;
     G.frameMs += (dt * 1000 - G.frameMs) * 0.05;

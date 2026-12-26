@@ -57,3 +57,11 @@ assert.deepEqual(Array.from({ length: 21 }, (_, c) => beacon.get(c)), [
   1700, 1840, 1980, 2120, 2260, 2400, 2540,
 ]);
 console.log('灯塔夜航塔身展开和两侧扫光时序通过');
+
+const heart = columnTimes('heartbeat', 22);
+assert.equal(heart.size, 23);
+assert.deepEqual(Array.from({ length: 23 }, (_, c) => heart.get(c)), [
+  800, 640, 480, 320, 160, 0, 1000, 1240, 1480, 1720, 1960,
+  2480, 2200, 1960, 1720, 1480, 1240, 240, 400, 560, 720, 880, 1040,
+]);
+console.log('心跳两瓣起拍与心尖收尾时序通过');

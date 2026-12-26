@@ -47,3 +47,17 @@ assert.deepEqual(fired, ['甲', '乙', '丙', '中', '末']);
 console.log('乱序注册、同刻触发和回调追加事件通过');
 game.clear();
 console.log('暂停后切关首次播放通过');
+
+// 用十秒时间轴上的两秒轨迹覆盖两个静止区间，逐帧核对实际写入的姿态。
+const replay = Object.assign(new Game(), { state: 'done', simT: 10 });
+const tile = { trk: [4, 0, 0, 0, 0, 0, 0, 1, 6, 2, 0, 0, 0, 0, 0, 1] };
+replay.ents = [tile];
+let writes = 0, rendered;
+replay.writeEnt = e => { rendered = e.x; writes++; };
+replay.on('rewind', t => assert.ok(Math.abs(rendered - Math.max(0, Math.min(2, t - 4))) < 1e-9));
+replay.rewind();
+for (let i = 0; i < 128; i++) replay.rewindFrame(replay.rwDur / 128);
+assert.equal(replay.state, 'idle');
+assert.equal(rendered, 0);
+assert.ok(writes < 20);
+console.log('倒放 128 帧实际写入次数', writes);

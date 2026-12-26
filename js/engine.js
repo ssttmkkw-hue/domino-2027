@@ -575,7 +575,7 @@ export class Game {
   rewind(done) {
     if (this.state !== 'running' && this.state !== 'done') { done && done(); return; }
     this.state = 'rewinding'; this.recording = false;
-    this.rwT = this.simT; this.rwU = 0; this.rwDur = Math.max(1.1, Math.min(3.2, this.simT * 0.3)); this.rwDone = done;
+    this.rwPrev = Infinity; this.rwT = this.simT; this.rwU = 0; this.rwDur = Math.max(1.1, Math.min(3.2, this.simT * 0.3)); this.rwDone = done;
     for (const e of this.ents) if (e.trk) e.tc = e.trk.length - 8;
     this.emit('rewindStart', this.rwDur);
   }
@@ -587,6 +587,8 @@ export class Game {
       if (e.dead) continue;
       if (e.born > ts + 1e-3 && e.born > 0) { if (e.batch) e.batch.hide(e.slot); else if (e.obj) e.obj.visible = false; continue; }
       const tr = e.trk; if (!tr) continue;
+      // 倒放时间单调递减。首帧仍写入末姿态，跨过轨迹两端后跳过重复写入。
+      if (this.rwPrev <= tr[0] || (this.rwPrev !== Infinity && ts >= tr[tr.length - 8])) continue;
       let c = e.tc;
       while (c > 0 && tr[c] > ts) c -= 8;
       e.tc = c;
@@ -603,6 +605,7 @@ export class Game {
       e.qx = qx; e.qy = qy; e.qz = qz; e.qw = qw;
       this.writeEnt(e);
     }
+    this.rwPrev = ts;
     this.emit('rewind', ts, u);
     if (u >= 1) { const d = this.rwDone; this.rwDone = null; this.state = 'idle'; d && d(); }
   }

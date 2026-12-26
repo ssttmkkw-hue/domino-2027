@@ -105,6 +105,9 @@ export class Audio {
       let hp = 0, last = 0; return this.render(0.9, t => { let s = 0; for (const p of ps) if (t > p[3]) s += Math.sin(TAU * p[0] * (t - p[3])) * p[1] * Math.exp(-(t - p[3]) * p[2]); const nz = R() * 2 - 1; hp = 0.85 * (hp + nz - last); last = nz; return s + hp * 0.5 * Math.exp(-t * 14); }); });
     B.whoosh = [(() => { let lo = 0, bp = 0; return this.render(1.6, t => { const u = t / 1.6, f = 0.02 + 0.28 * u * u, q = 0.25; const nz = R() * 2 - 1; const hi = nz - lo - q * bp; bp += f * hi; lo += f * bp; return bp * 0.55 * Math.sin(Math.PI * Math.pow(u, 0.7)); }); })()];
     B.sparkle = [(() => { const ps = []; for (let k = 0; k < 24; k++) ps.push([3000 + R() * 5000, R() * 0.9, 30 + R() * 30]); return this.render(1.2, t => { let s = 0; for (const p of ps) if (t > p[1]) s += Math.sin(TAU * p[0] * (t - p[1])) * 0.09 * Math.exp(-(t - p[1]) * p[2]); return s; }); })()];
+    B.cracker = v(5, i => { let lp = 0; return this.render(0.16, t => { const nz = R() * 2 - 1; lp += (nz - lp) * 0.5; return (lp * 0.75 + (R() * 2 - 1) * Math.exp(-t * (90 + i * 12)) * 0.55) * Math.exp(-t * 24) * Math.min(1, t * 2800); }); });
+    B.gong = [this.render(2.3, t => { const env = Math.min(1, t * 90) * Math.exp(-t * 1.55); return env * (Math.sin(TAU * 92 * t) * 0.55 + Math.sin(TAU * 135 * t) * 0.28 + Math.sin(TAU * 194 * t) * 0.16 + Math.sin(TAU * 251 * t) * 0.1); })];
+    B.fengling = v(4, i => { const f = 1480 + i * 180; return this.render(1.4, t => (Math.sin(TAU * f * t) * 0.45 + Math.sin(TAU * f * 2.01 * t) * 0.18 + Math.sin(TAU * f * 2.76 * t) * 0.08) * Math.exp(-t * (3.2 + i * 0.3)) * Math.min(1, t * 1800)); });
     // pitched timbres, rendered at C4 (261.63 Hz)
     const f0 = 261.63, tone = (dur, hs, att = 0.002) => this.render(dur, t => { let s = 0; for (const h of hs) s += Math.sin(TAU * f0 * h[0] * t) * h[1] * Math.exp(-t * h[2]); return s * Math.min(1, t / att); });
     B.bell = tone(2.8, [[1, 0.55, 1.9], [2.0, 0.2, 2.8], [3.01, 0.1, 4.2], [4.2, 0.05, 7], [5.43, 0.025, 10]], 0.003);
@@ -112,6 +115,7 @@ export class Audio {
     B.kalimba = tone(2.0, [[1, 0.62, 3.2], [2.0, 0.08, 5], [5.42, 0.12, 22], [8.9, 0.05, 40]]);
     B.piano = tone(3.0, [[1, 0.5, 1.5], [2.002, 0.24, 2.1], [3.006, 0.13, 2.8], [4.012, 0.07, 3.6], [5.02, 0.04, 4.6], [6.03, 0.025, 6]], 0.006);
     B.pluck = tone(1.2, [[1, 0.45, 4], [2, 0.24, 7], [3, 0.16, 11], [4, 0.1, 16], [5, 0.07, 22], [7, 0.04, 30]], 0.003);
+    B.chime = tone(2.2, [[1, 0.42, 2.1], [2.01, 0.18, 3.2], [2.76, 0.12, 4.4], [5.4, 0.05, 8]], 0.002);
     B.pad = this.render(9, t => { let s = 0; const det = [0.996, 1, 1.004]; for (const d of det) { s += Math.sin(TAU * 130.81 * d * t) * 0.2 + Math.sin(TAU * 261.63 * d * t + 1) * 0.1 + Math.sin(TAU * 392.4 * d * t + 2) * 0.03; } const env = Math.min(1, t / 2.2) * Math.min(1, (9 - t) / 4); return s * env * (0.85 + 0.15 * Math.sin(t * 1.7)); });
   }
 

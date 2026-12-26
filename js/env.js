@@ -50,12 +50,12 @@ export const ENVS = {
   lunar: {
     name: 'Spring Festival', hidden: true, sky: ['#c8402f', '#ffe1bd', '#f4ad86'], fog: ['#f8d2b0', 0.004],
     sun: ['#fff2dc', 2.7, [0.35, 1, 0.4]], hemi: ['#fff0e0', '#d98a6a', 0.6], fill: ['#ffd9a0', 0.3], ibl: 0.45,
-    ground: 'dots', gcol: '#edc3ae', rough: 0.5, bloom: [0.1, 0.95], exposure: 1.0, motes: ['#ffd27a', 120, 0.08, 'petal'], style: 'ceramic',
+    ground: 'festival', gcol: '#f0c2a4', rough: 0.55, bloom: [0.1, 0.95], exposure: 1.0, motes: ['#ffd27a', 120, 0.08, 'petal'], style: 'ceramic',
   },
   eve: {
     name: 'New Year Eve', hidden: true, sky: ['#0d0618', '#3b1433', '#1a0a1e'], fog: ['#1a0a20', 0.006],
     sun: ['#ffe6cc', 2.5, [0.5, 1, 0.3]], hemi: ['#c9a2bc', '#1c0e18', 1.25], fill: ['#ff9f78', 0.4], ibl: 0.9,
-    ground: 'night', gcol: '#ffd9e0', rough: 0.4, bloom: [0.16, 0.92], exposure: 1.0, motes: ['#ffd98a', 90, 0.1, 'firefly'], style: 'ceramic', stars: 0.7,
+    ground: 'festival', gcol: '#c45a62', rough: 0.45, bloom: [0.16, 0.92], exposure: 1.0, motes: ['#ffd98a', 90, 0.1, 'firefly'], style: 'ceramic', stars: 0.7,
   },
   winter: {
     name: 'First snow', hidden: true, sky: ['#8fa6bf', '#e9f0f6', '#dfe8f0'], fog: ['#e3ebf2', 0.009],
@@ -94,6 +94,16 @@ function groundTex(type) {
         g.strokeStyle = 'rgba(255,255,245,0.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, y + 4); g.lineTo(s, y + 4); g.stroke();
       }
     }), 5];
+    case 'festival': return [canvasTex(512, (g, s) => {
+      g.fillStyle = '#c24a42'; g.fillRect(0, 0, s, s);
+      g.strokeStyle = 'rgba(255, 207, 107, 0.22)'; g.lineWidth = 3;
+      for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * s / 4, 0); g.lineTo(i * s / 4, s); g.stroke(); g.beginPath(); g.moveTo(0, i * s / 4); g.lineTo(s, i * s / 4); g.stroke(); }
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+        const x = (i + 0.5) * s / 4, y = (j + 0.5) * s / 4;
+        g.fillStyle = 'rgba(255, 214, 120, 0.28)'; g.beginPath(); g.arc(x, y, s / 28, 0, 7); g.fill();
+        g.fillStyle = 'rgba(160, 24, 36, 0.35)'; g.beginPath(); g.arc(x, y, s / 52, 0, 7); g.fill();
+      }
+    }), 8];
     case 'dots': return [canvasTex(512, (g, s) => {
       g.fillStyle = '#ffd3e4'; g.fillRect(0, 0, s, s);
       const cols = ['#fff', '#ffe98a', '#b9e8ff', '#c9f5c2', '#ffb3cf'];
@@ -357,6 +367,21 @@ export class Env {
       const pine = M('#0f2030', 0.95), trunk = M('#1a1412', 1);
       ring(22, (x, z) => { const h = 4 + rng() * 6; add(cyl, trunk, x, 0.6, z, 0.25, 1.2, 0.25); add(cone, pine, x, 1 + h * 0.5, z, 1.5 + rng(), h, 1.5 + rng()); }, R + 3, R + 34);
       const moon = add(sph, new THREE.MeshBasicMaterial({ color: '#f4f1df' }), cx - 120, 110, cz + 190, 15); moon.castShadow = false;
+    } else if (id === 'lunar' || id === 'eve') {
+      const night = id === 'eve', red = M('#c2304a', 0.55), gold = M('#ffcf6b', 0.4, { metalness: 0.45, emissive: '#ffb347', emissiveIntensity: night ? 0.7 : 0.25 });
+      const glow = M('#d8334a', 0.45, { emissive: '#ff6a3a', emissiveIntensity: night ? 1.15 : 0.45 });
+      ring(12, (x, z, a, i) => {
+        const h = 2.4 + rng() * 1.1, s = 0.85 + rng() * 0.25;
+        add(cyl, M('#6b2a1c', 0.8), x, h + 0.7, z, 0.06, 1.3, 0.06);
+        add(cyl, gold, x, h + 0.12, z, 0.38 * s, 0.1, 0.38 * s);
+        add(cyl, glow, x, h - 0.38, z, 0.52 * s, 0.86 * s, 0.52 * s);
+        add(cyl, gold, x, h - 0.86 * s, z, 0.38 * s, 0.1, 0.38 * s);
+        add(cyl, gold, x, h - 1.15 * s, z, 0.03, 0.5, 0.03);
+        if (i % 3 === 0) { add(box, red, x + 1.3, 1.35, z, 0.7, 2.5, 0.08, -a + Math.PI / 2); add(box, gold, x + 1.3, 2.62, z, 0.76, 0.08, 0.1, -a + Math.PI / 2); }
+      }, R + 4, R + 22);
+      const fx = cx, fz = cz + R + 8;
+      add(box, red, fx, 1.5, fz, 1.3, 1.3, 0.1).rotation.z = Math.PI / 4;
+      add(box, gold, fx, 1.5, fz + 0.04, 0.46, 0.46, 0.08).rotation.z = Math.PI / 4;
     }
   }
 }

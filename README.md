@@ -1,6 +1,6 @@
 # Domino Wonderland · Hello 2027
 
-A 3D domino toy for phones (portrait first) with 24 short levels. Tap one domino and watch; the last level falls to reveal a pixel picture of "2027 新年快乐".
+A 3D domino toy for phones (portrait first) with 30 short levels. Tap one domino and watch; the last level falls to reveal a pixel picture of "2027 新年快乐".
 
 The title pill at the top left opens the level list. Levels are grouped, and "Next" walks through them in this order:
 
@@ -8,16 +8,17 @@ The title pill at the top left opens the level list. Levels are grouped, and "Ne
 | --- | --- |
 | Chain reactions 经典连锁 | Wooden Symphony 木质交响 · Rainbow Cascade 彩虹瀑布 · Spiral Galaxy 螺旋银河 · Lotus Bloom 莲花绽放 · Blossom Tree 樱花树 |
 | Music 音乐 | 新年好 · Crystal Melody 水晶旋律 · Jingle Bells 铃儿响叮当 · Ode to Joy 欢乐颂 · Jasmine Flower 茉莉花 (squared spiral) · Twinkle, Twinkle 小星星 (star-shaped spiral) · Two Tigers Round 两只老虎·轮唱 (two voices on one spiral, the second four bars late) · Call and Response 一问一答 |
+| New Year music 新年音乐 | 灯笼·恭喜 (lantern nest) · 拜年调 (福字回纹) · 鞭炮串 (firecracker string) · 舞龙 (dragon curve, pearl finish) · 锣鼓喧天 (gong rings) · 风铃迎春 (chime spiral) |
 | Machines 连锁机关 | Mechanical Wonderland 机械奇境 · Giant Steps 巨人的脚步 · Glass Gallery 玻璃画廊 · Tiny Planet 小小星球 · Fireworks Show 烟花大会 (launch tubes along the fuse) |
 | Words and pictures 字与图案 | Pixel Reveal 像素画 (a different picture on each replay) · 福到 (opens from both top corners) · 窗花·羊年大吉 (four panes, one character each) · City Lights 万家灯火 · Paint Trails 彩绘轨迹 · Hello 2027 你好 2027 |
 
-All tunes are traditional or long out of copyright. The characters in the pictures follow the WenQuanYi bitmap font (11 px and 16 px).
+All tunes are traditional, long out of copyright, or original pentatonic New Year melodies. The characters in the pictures follow the WenQuanYi bitmap font (11 px and 16 px).
 
 Play: https://ssttmkkw-hue.github.io/domino-2027/
 
 ## Layout
 
-- `js/`, `index.html`, `style.css`, `share.jpg`: the source.
+- `js/`, `index.html`, `style.css`, `share.jpg`: the source. New Year music levels live in `js/scenes/newyear.js`.
 - `docs/`: the built game that GitHub Pages serves (`index.html`, `app.js`, `style.css`, `share.jpg`). It makes no network requests of its own.
 
 ## Build

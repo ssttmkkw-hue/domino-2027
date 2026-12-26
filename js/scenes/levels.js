@@ -7,6 +7,7 @@ import { pictures } from './pictures.js';
 import { lab } from './lab.js';
 import { impossible } from './impossible.js';
 import { wonders } from './wonders.js';
+import { newyear } from './newyear.js';
 
 const PI = Math.PI, TAU = PI * 2, PENTA = [0, 2, 4, 7, 9];
 const from = (list, id) => list.find(s => s.id === id);
@@ -459,18 +460,20 @@ const EXTRA = [
   { ...from(spectacles, 'tree'), id: 'cherry', zh: '樱花树', hint: 'tap', seedBase: 1 },
 ];
 
-// ---------- the catalogue: four groups, played in this order ----------
+// ---------- the catalogue: five groups, played in this order ----------
 export const CATS = [
   { id: 'classic', name: 'Chain reactions', zh: '经典连锁' },
   { id: 'music', name: 'Music', zh: '音乐' },
+  { id: 'newyear', name: 'New Year music', zh: '新年音乐' },
   { id: 'machine', name: 'Machines', zh: '连锁机关' },
   { id: 'picture', name: 'Words and pictures', zh: '字与图案' },
 ];
 const ORDER = {
   classic: ['wood', 'rainbow', 'galaxy', 'lotus', 'cherry'],
   music: ['xinnian', 'crystal', 'jingle', 'joy', 'jasmine', 'twinkle', 'tigers', 'callresponse'],
+  newyear: ['gongxi', 'bainian', 'cracker', 'dragon', 'luogu', 'chimes'],
   machine: ['machine', 'giant', 'gallery', 'planet', 'fireworks'],
   picture: ['reveal', 'fu', 'window', 'citylights', 'paint', 'hello'],
 };
-const ALL = [...BASE, ...EXTRA];
+const ALL = [...BASE, ...EXTRA, ...newyear];
 export const LEVELS = CATS.flatMap(c => ORDER[c.id].map(id => ({ ...ALL.find(l => l.id === id), cat: c.id })));

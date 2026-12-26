@@ -101,7 +101,11 @@ export function initUI(app, { audio }) {
     sync(); if (G.def.last) openShare();
     if (!seen.includes(G.def.id)) { seen.push(G.def.id); try { localStorage.setItem('dw27seen', JSON.stringify(seen)); } catch (e) { /* fine */ } }
   });
-  G.on('greet', () => { $('greet').hidden = ZH; });   // in Chinese the picture itself already says it
+  G.on('greet', () => {
+    const g = G.def.greet;
+    $('greetText').textContent = g ? g[ZH ? 1 : 0] : t('greet');
+    $('greet').hidden = !!(ZH && G.def.last);
+  });
   G.on('speed', v => { $('btnSpeed').textContent = v < 1 ? '½×' : '1×'; $('btnSpeed').classList.toggle('on', v < 1); });
   G.on('load', def => {
     $('sceneName').textContent = ZH ? def.zh : def.name;

@@ -46,6 +46,19 @@ export class CameraRig {
     this.goOverview();
     if (snap) { this.t.copy(this.gt); this.yaw = this.gyaw; this.pitch = this.gpitch; this.dist = this.gdist * 1.25; }
   }
+  // 按骨牌倒下后的中心取景，排除引线、按钮和外围装饰。
+  reveal(pixels) {
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const e of pixels) {
+      const x = e.x0 + 0.5 * Math.cos(e.h), z = e.z0 + 0.5 * Math.sin(e.h);
+      x0 = Math.min(x0, x - 0.6); x1 = Math.max(x1, x + 0.6);
+      z0 = Math.min(z0, z - 0.6); z1 = Math.max(z1, z + 0.6);
+    }
+    this.over.box = { x0, x1, z0, z1, ymax: 1 };
+    this.over.t.set((x0 + x1) / 2, 0.25, (z0 + z1) / 2);
+    Object.assign(this.cfg, { revealed: true, follow: false, spin: 0, zoom: 1, runPitch: 1.5, topPitch: 1.53 });
+  }
+
   goOverview() {
     if (!this.over) return; const o = this.over;
     this.gt.copy(o.t); this.gpitch = this.mode === 'top' ? 1.5 : o.pitch + (this.portrait() && !this.cfg.low ? 0.12 : 0);
@@ -101,6 +114,7 @@ export class CameraRig {
           if (this.mode === 'top') { this.gpitch = 1.5; this.gdist = Math.min(this.over.dist, this.gdist * 1.5); }
         }
       } else {
+        if (cfg.revealed && this.idle > 2) this.gyaw = 0;
         this.goOverview();
         if (st === 'running' && cfg.runPitch && this.idle > 2 && this.mode === 'cine') this.gpitch = cfg.runPitch;
         if (st === 'done' && cfg.finish === 'top' && this.idle > 2) this.gpitch = cfg.topPitch ?? 1.35;

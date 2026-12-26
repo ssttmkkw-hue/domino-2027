@@ -86,7 +86,7 @@ export const pictures = [
       for (let col = 0; col < w; col++) for (let row = 0; row < h; row++) {
         const o = (row * w + col) * 4;
         c.setRGB(px[o] / 255, px[o + 1] / 255, px[o + 2] / 255, G.THREE.SRGBColorSpace);
-        B.domino(x0 + row * dx, z0 - col * dz, 0, { color: ivory, color2: c.clone() });
+        B.domino(x0 + row * dx, z0 - col * dz, 0, { style: 'pastel', color: ivory, color2: c.clone() }).field = true;
       }
       // an echelon of diagonal dominoes feeds every lane, so the reveal sweeps across as a slanted wave
       const fx = x0 - 0.52;
@@ -95,3 +95,42 @@ export const pictures = [
     counter(G) { return G.state === 'done' ? 'It was ' + this.pic.name : null; },
   },
 ];
+
+// 把四块字模拼成两行。外围留两格，字间留三格。
+export function tiles(a, b, c, d) {
+  const blank = '0'.repeat(2 * a[0].length + 7);
+  const pair = (l, r) => l.map((row, i) => '00' + row + '000' + r[i] + '00');
+  return [blank, blank, ...pair(a, b), blank, blank, blank, ...pair(c, d), blank, blank];
+}
+
+// 每列只推第一张，后续完全由碰撞传播。延迟采用模拟时钟，随暂停和慢放同步。
+export function postcard(id, name, zh, env, rows, delay, ink, paper) {
+  return {
+    id, name, zh, env, style: 'ceramic', melody: false, hint: 'tap', quiet: 0.32,
+    cam: { pitch: 0.95, yaw: 0, follow: false, spin: 0, runPitch: 1.45, finish: 'top' },
+    build(B, G) {
+      const w = rows[0].length, h = rows.length, x = -h * 0.26;
+      const lead = B.run([[x - 6, 0], [x - 1.6, 0]], { starter: true, color: '#ffbf51' });
+      const heads = [];
+      for (let c = 0; c < w; c++) {
+        const z = ((w - 1) / 2 - c) * 0.56;
+        rows.forEach((row, r) => {
+          const palette = row[c] === '1' ? ink : paper;
+          const color2 = new G.THREE.Color(palette[0]).lerp(new G.THREE.Color(palette[1]), r / (h - 1));
+          const e = B.domino(x + r * 0.52, z, 0, { style: 'pastel', color: '#f3ecda', color2 });
+          e.field = true;
+          if (!r) heads.push(e);
+        });
+      }
+      lead[lead.length - 1].launch = () => {
+        G.mark(id);
+        heads.forEach((e, c) => G.after(delay(c, w), () => {
+          if (e.fallen || e.hit) return;
+          G.pushEnt(e, G.forwardOf(e));
+          if (c % 4 === 1) G.audio.note(60 + [0, 2, 4, 7, 9, 12, 14][Math.floor(c / 4)], 'kalimba', 0.46);
+        }));
+      };
+    },
+    onFall(e) { e.launch?.(); },
+  };
+}

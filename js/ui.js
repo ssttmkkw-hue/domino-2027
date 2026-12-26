@@ -111,5 +111,23 @@ export function initUI(app, { audio }) {
     $('greet').hidden = true; closeShare(); sync();
   });
 
-  return { toast, hint, frame(dt) { if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); } } };
+  // 使用布局尺寸，避开入场动画的位移。分享面板在微信里可能多出一行。
+  const header = document.querySelector('.top'), dock = document.querySelector('.dock');
+  function fitPicture() {
+    if (!G.cam.cfg.revealed) return;
+    const h = G.vh;
+    const top = ($('greet').hidden ? header : $('greet'));
+    const bottom = !$('share').hidden ? $('share') : !$('endcard').hidden ? $('endcard') : dock;
+    const a = top.offsetTop + top.offsetHeight + 6, b = bottom.offsetTop - 6;
+    G.cam.cfg.vfrac = Math.max(0.15, (b - a) / h);
+    G.liftGoal = (h - a - b) / (2 * h);
+  }
+  for (const event of ['done', 'greet']) G.on(event, fitPicture);
+  addEventListener('resize', fitPicture);
+  if (window.ResizeObserver) {
+    const observer = new ResizeObserver(fitPicture);
+    for (const el of [header, dock, $('endcard'), $('share'), $('greet')]) observer.observe(el);
+  }
+
+  return { toast, hint, fitPicture, frame(dt) { if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); } } };
 }

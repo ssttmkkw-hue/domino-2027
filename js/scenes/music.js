@@ -23,10 +23,10 @@ export function beats(mel) { const out = []; for (const [n, d] of mel.notes) { o
 export function assign(G, B, sam, mel, { per = 4, tr = 0, timbre, mute = '#2b3358', pal, bar = 4, off = 0, starter = true }) {
   const bt = beats(mel), ents = [];
   sam.forEach((p, i) => {
-    const b = Math.floor(i / per), on = i % per === 0, note = on ? bt[b % bt.length] : null, cb = b - off;
-    const chord = on && cb >= 0 && cb % bar === 0 && b < bt.length ? mel.chords[(cb / bar) % mel.chords.length] : null;
+    const b = Math.floor(i / per), on = i % per === 0, note = on ? bt[b] : null, cb = b - off;
+    const chord = on && cb >= 0 && cb % bar === 0 && b < bt.length && mel.chords.length ? mel.chords[(cb / bar) % mel.chords.length] : null;
     const e = B.domino(p.x, p.z, p.h, {
-      s: chord ? 1.28 : note ? 1.08 : 0.92, note: note ? note + tr : undefined,
+      s: chord ? 1.08 : note ? 1.04 : 1, note: note ? note + tr : undefined,
       color: note ? pal(((note % 12) / 12 + 0.02 * Math.floor(note / 12)) % 1) : mute, starter: starter && i === 0,
     });
     if (note && timbre) e.timbre = timbre;
@@ -38,7 +38,7 @@ export function assign(G, B, sam, mel, { per = 4, tr = 0, timbre, mute = '#2b335
 
 export function playChord(e, G) {
   if (!e.chord) return;
-  e.chord.forEach((n, i) => G.audio.note(n, 'piano', 0.5 - i * 0.08, e.x, e.y, e.z));
+  e.chord.forEach((n, i) => G.audio.note(n, 'piano', 0.32 - i * 0.06, e.x, e.y, e.z, null, G.audio.hitTime));
   G.fx.ring(e.x, 0.02, e.z, '#ffe2a0', 3.2);
 }
 
@@ -67,7 +67,7 @@ export const music = [
     cam: { pitch: 0.78, yaw: Math.PI / 2, follow: 16 }, hint: 'Tap the glowing domino to play',
     build(B, G, rng) {
       const tr = rng.pick([0, 2, -2, 5]);
-      G.audio.setKey(60 + tr, null, false);
+      this.key = 60 + tr;
       const calls = [[64, 67, 69, 67, 64, 62, 60, 0], [69, 72, 74, 72, 69, 67, 69, 0], [60, 62, 64, 67, 69, 67, 64, 62], [67, 67, 69, 72, 74, 0, 72, 0]];
       const resp = [[67, 69, 72, 69, 67, 64, 67, 0], [76, 74, 72, 69, 67, 69, 72, 0], [72, 69, 67, 64, 62, 64, 60, 0], [69, 67, 64, 62, 60, 0, 48, 0]];
       const chords = [C, Am, F, Gs, Am, F, C, C];
@@ -79,7 +79,7 @@ export const music = [
         const pal = G.styles[call ? 'wood' : 'glass'].pal;
         sam.forEach((p, i) => {
           const on = i % 4 === 0, note = on ? ph[i / 4] : 0, chord = i === 0;
-          const e = B.domino(p.x, p.z, p.h, { style: call ? 'wood' : 'glass', s: chord ? 1.28 : note ? 1.08 : 0.92, note: note ? note + tr + (call ? 0 : 12) : undefined,
+          const e = B.domino(p.x, p.z, p.h, { style: call ? 'wood' : 'glass', s: chord ? 1.08 : note ? 1.04 : 1, note: note ? note + tr + (call ? 0 : 12) : undefined,
             color: note ? (call ? pal(0.05 + (note % 12) / 30) : pal((note % 12) / 12)) : (call ? '#6b4a35' : '#31406e'), starter: order === 0 });
           if (note) e.timbre = call ? 'marimba' : 'bell';
           if (chord) e.chord = chords[r].map(n => n + tr);
@@ -88,7 +88,7 @@ export const music = [
         if (r < rows - 1) {
           // U-turn to the next row: eight silent dominoes, a two-beat breath
           const cx = xb, a0 = -Math.PI / 2, pts = P.arc(cx, z + R, R, a0, a0 + (ltr ? 1 : -1) * Math.PI);
-          B.run(pts, { style: r % 2 === 0 ? 'glass' : 'wood', s: 0.92, color: r % 2 === 0 ? '#31406e' : '#6b4a35', skipLast: true, spacing: Math.PI * R / 8.6 });
+          B.run(pts, { style: r % 2 === 0 ? 'glass' : 'wood', s: 1, color: r % 2 === 0 ? '#31406e' : '#6b4a35', skipLast: true, spacing: Math.PI * R / 8.6 });
         }
       }
     },

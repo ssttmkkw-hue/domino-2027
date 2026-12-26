@@ -92,13 +92,29 @@ async function boot() {
   G.on('hit', (e, sp) => {
     if (e.note == null) return;
     const st = G.styleOf(e);
-    audio.note(e.note, e.timbre || G.def.timbre || st.note, (e.soft ? 0.34 : 0.48) + Math.min(0.3, sp * 0.05), e.x, e.y, e.z);
+    audio.note(e.note, e.timbre || G.def.timbre || st.note, (e.soft ? 0.34 : 0.48) + Math.min(0.3, sp * 0.05), e.x, e.y, e.z, null, audio.hitTime);
     G.glow(e, e.soft ? 0.3 : 0.6, env.def.glowOnFall || 0.06, 2.6);
     if (!e.soft && fxOK()) fx.burst(e.x, e.y + 0.4, e.z, { n: 2, color: '#' + (e.color || st.pal(e.t)).getHexString(), speed: 1.2, up: 1.5, size: 0.09, life: 0.8, grav: 1.5 });
   });
-  G.on('fall', e => { const g = env.def.glowOnFall; if (g && e.note == null && !e.field) G.glow(e, 0.5, g, 2.4); });
+  G.on('fall', e => {
+    if (e.field && e.color2) {
+      G.glow(e, 0.46, 0.085, 4);
+      if (!cam.cfg.revealed) {
+        cam.reveal(G.ents.filter(p => p.field && p.color2));
+        ui.fitPicture();
+      }
+      return;
+    }
+    const g = env.def.glowOnFall; if (g && e.note == null && !e.field) G.glow(e, 0.5, g, 2.4); });
   G.on('push', e => {
-    audio.unlock(); audio.one('tick', 0.4, 1, e.x, e.y, e.z); audio.buzz(8);
+    if (e.field) return;
+    audio.unlock();
+    // 首牌在推下时起音，后续碰撞由 hit 标记去重。
+    if (G.def.cat === 'music' && !e.hit && (e.note || e.chord)) {
+      e.hit = true;
+      G.onHit(e, null, 4);
+    } else audio.one('tick', 0.4, 1, e.x, e.y, e.z);
+    audio.buzz(8);
     fx.ring(e.x, Math.max(0.02, e.y - (e.sy || 1) / 2), e.z, '#ffe2a0', 1.2 * (e.s || 1));
   });
   G.on('load', (def, res) => {
@@ -107,6 +123,7 @@ async function boot() {
     cam.setMode('cine');
     cam.frame(G.bounds, { ...(def.cam || {}), ...(res.cam || {}) }, true);
     fx.showMarkers(G.starters.slice(0, 4));
+    audio.setScored(def.cat === 'music' || def.last);
     audio.setKey(def.key ?? 60, def.scale, def.melody !== false);
     G.timeScale = app.speed(); G.slowFx = 1; G.liftGoal = null;
   });

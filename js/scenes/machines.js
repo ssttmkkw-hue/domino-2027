@@ -72,3 +72,48 @@ export const machines = [
     },
   },
 ];
+
+// 同一枚红按钮，分别接通列车、摆锤和弹珠滑道。后半程由真实碰撞接力。
+function relay(id, name, zh, env, style, setup) {
+  return {
+    id, name, zh, env, style, hint: 'tap',
+    cam: { pitch: 0.78, yaw: 0.32, follow: 12, spin: 0 },
+    build(B, G) {
+      const start = setup(B, G);
+      B.run(P.line(-15, 0, -8.7, 0), { starter: true, t0: 0.05, t1: 0.32 });
+      B.button(-8, 0, 0, { filter: e => e.kind === G.K.DOMINO, onPress() {
+        G.mark(id);
+        start();
+      } });
+    },
+  };
+}
+
+export const relays = [
+  relay('express', 'Snow Express', '雪国列车', 'winter', 'ceramic', B => {
+    const train = B.train(P.smooth([[-7, 0], [-3, 0], [0, 2.5], [3, 2.5], [5, 2.5]]), { cars: 1 });
+    B.run(P.concat(P.line(5.65, 2.5, 11, 2.5), P.arc(11, 0, 2.5, Math.PI / 2, -Math.PI / 2), P.line(11, -2.5, 1, -2.5)), { t0: 0.5, t1: 1 });
+    return train.go;
+  }),
+  relay('chimes', 'Twin Chimes', '双摆报时', 'night', 'crystal', (B, G) => {
+    const swings = [-1, 1].map(side => {
+      const z = side * 2;
+      const bob = B.pendulum(-4, 4.3, z, { len: 3.35, angle: -1.15, r: 0.5, color: side > 0 ? '#ffc260' : '#79d6ff' });
+      const line = B.run(P.line(-3.45, z, 11, z), { t0: side > 0 ? 0 : 0.5, t1: side > 0 ? 0.4 : 0.9 });
+      line.forEach((e, i) => { if (i % 5 === 0) e.note = 60 + (side > 0 ? 7 : 0) + [0, 2, 4, 7, 9, 12][i / 5]; });
+      return bob;
+    });
+    return () => { swings[0].release(); G.after(0.48, swings[1].release); };
+  }),
+  relay('slide', 'Marble Slide', '弹珠滑梯', 'candy', 'candy', B => {
+    B.ramp(-7, 3, 0, 3, 0, 0, { w: 1.1, railH: 0.7, color: '#ffe398', railColor: '#fc718e' });
+    for (const x of [-7, -4, -1]) {
+      const h = (3 - x) * 0.3;
+      B.deco(B.mesh('cyl', 0.16, h, 0.16, '#76b8cf', { p: [x, h / 2, 0] }));
+    }
+    const ball = B.ball(-6.5, 3.32, 0, 0.44, { track: true, ccd: true, linDamp: 0.45 });
+    B.run(P.line(3.7, 0, 14, 0), { t0: 0.4, t1: 1 });
+    B.pyramid(15.3, 0, { n: 5, h: Math.PI / 2 });
+    return () => ball.rb.wakeUp();
+  }),
+];

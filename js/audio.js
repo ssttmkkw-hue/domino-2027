@@ -25,12 +25,12 @@ export class Audio {
     this.master.connect(this.air); this.air.connect(this.lowcut); this.lowcut.connect(this.comp); this.comp.connect(c.destination);
     this.unmute();
     this.sfx = c.createGain(); this.sfx.gain.value = this.on.sfx ? 1 : 0; this.sfx.connect(this.master);
-    this.mus = c.createGain(); this.mus.gain.value = this.on.music ? 0.5 : 0; this.mus.connect(this.master);
-    this.rev = c.createConvolver(); this.rev.buffer = this.impulse(2.4);
+    this.mus = c.createGain(); this.mus.gain.value = this.on.music && !this.scored ? 0.5 : 0; this.mus.connect(this.master);
+    this.rev = c.createConvolver(); this.rev.buffer = this.impulse(1.65);
     this.revGain = c.createGain(); this.revGain.gain.value = 0.55; this.rev.connect(this.revGain); this.revGain.connect(this.master);
     this.sfxSend = c.createGain(); this.sfxSend.gain.value = 0.2; this.sfx.connect(this.sfxSend); this.sfxSend.connect(this.rev);
     this.noteBus = c.createGain(); this.noteBus.gain.value = 1; this.noteBus.connect(this.sfx);
-    this.noteSend = c.createGain(); this.noteSend.gain.value = 0.5; this.noteBus.connect(this.noteSend); this.noteSend.connect(this.rev);
+    this.noteSend = c.createGain(); this.noteSend.gain.value = 0.18; this.noteBus.connect(this.noteSend); this.noteSend.connect(this.rev);
     this.musSend = c.createGain(); this.musSend.gain.value = 0.7; this.mus.connect(this.musSend); this.musSend.connect(this.rev);
     this.makeBuffers();
     this.nextChord = c.currentTime + 0.6; this.nextNote = c.currentTime + 2;
@@ -58,7 +58,7 @@ export class Audio {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     if (k === 'sfx') this.sfx.gain.setTargetAtTime(v ? 1 : 0, t, 0.05);
-    if (k === 'music') this.mus.gain.setTargetAtTime(v ? 0.5 : 0, t, 0.3);
+    if (k === 'music') this.setScored(this.scored);
   }
 
   impulse(dur) {
@@ -107,7 +107,7 @@ export class Audio {
     B.sparkle = [(() => { const ps = []; for (let k = 0; k < 24; k++) ps.push([3000 + R() * 5000, R() * 0.9, 30 + R() * 30]); return this.render(1.2, t => { let s = 0; for (const p of ps) if (t > p[1]) s += Math.sin(TAU * p[0] * (t - p[1])) * 0.09 * Math.exp(-(t - p[1]) * p[2]); return s; }); })()];
     // pitched timbres, rendered at C4 (261.63 Hz)
     const f0 = 261.63, tone = (dur, hs, att = 0.002) => this.render(dur, t => { let s = 0; for (const h of hs) s += Math.sin(TAU * f0 * h[0] * t) * h[1] * Math.exp(-t * h[2]); return s * Math.min(1, t / att); });
-    B.bell = tone(2.8, [[1, 0.55, 1.9], [2.0, 0.2, 2.8], [3.01, 0.1, 4.2], [4.2, 0.05, 7], [5.43, 0.025, 10]], 0.003);
+    B.bell = tone(2.8, [[1, 0.55, 1.9], [2.0, 0.2, 2.8], [3.01, 0.1, 4.2], [4.2, 0.05, 7], [5.43, 0.015, 10]], 0.006);
     B.marimba = tone(1.3, [[1, 0.72, 5.5], [3.93, 0.16, 16], [9.8, 0.04, 48], [0.5, 0.06, 9]], 0.0025);
     B.kalimba = tone(2.0, [[1, 0.62, 3.2], [2.0, 0.08, 5], [5.42, 0.12, 22], [8.9, 0.05, 40]]);
     B.piano = tone(3.0, [[1, 0.5, 1.5], [2.002, 0.24, 2.1], [3.006, 0.13, 2.8], [4.012, 0.07, 3.6], [5.02, 0.04, 4.6], [6.03, 0.025, 6]], 0.006);
@@ -156,18 +156,34 @@ export class Audio {
     this.play(set[(Math.random() * set.length) | 0], { gain, rate: rate * (0.96 + Math.random() * 0.08), pan });
   }
 
-  note(midi, timbre = 'bell', vel = 0.6, x, y, z, bus) {
+  // 同一帧可能补跑多个物理步。按模拟时间排入音频时钟，最多缓冲 32 毫秒。
+  syncHit(simT, speed) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const target = this.hitTime + (simT - this.hitSim) / speed;
+    this.hitTime = target >= now && target <= now + 0.032 ? target : now + 0.016;
+    this.hitSim = simT;
+  }
+
+  note(midi, timbre = 'bell', vel = 0.6, x, y, z, bus, when = 0) {
     if (!this.ctx || (!this.on.sfx && !bus)) return;
     const b = this.buf[timbre]; if (!b) return;
     let pan = 0, g = vel;
     if (x !== undefined && this.listener) { const l = this.listener(x, y, z); pan = l.pan; g *= 0.55 + 0.45 * l.gain; }
     // high notes are played a little softer so melodies stay round
-    this.play(b, { gain: g * 0.5 * Math.min(1, Math.pow(2, (72 - midi) / 24)), rate: Math.pow(2, (midi - 60) / 12), pan, bus: bus || this.noteBus });
+    this.play(b, { gain: g * 0.5 * Math.min(1, Math.pow(2, (72 - midi) / 24)), rate: Math.pow(2, (midi - 60) / 12), pan, when, bus: bus || this.noteBus });
   }
 
   setKey(root, scale, melody = true) { this.key = root; this.scale = scale || [0, 2, 4, 7, 9]; this.melody = melody; }
 
+  setScored(scored) {
+    this.hitTime = this.hitSim = undefined;
+    this.scored = scored;
+    if (this.ctx) this.mus.gain.setTargetAtTime(this.on.music && !scored ? 0.5 : 0, this.ctx.currentTime, 0.08);
+  }
+
   musicTick() {
+    if (this.scored) return;
     const c = this.ctx, t = c.currentTime;
     if (t >= this.nextChord) {
       const prog = [[0, 7, 16], [-3, 4, 12], [5, 12, 21], [7, 14, 19], [0, 9, 16], [-5, 7, 14]];

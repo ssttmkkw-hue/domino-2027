@@ -92,3 +92,8 @@ body.sharing .dock, body.sharing .hint, body.sharing .endcard { opacity: 0; poin
 @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
 @media (max-height: 460px) { .play { width: 66px; height: 66px; } .round { width: 48px; height: 48px; } .hint, .endcard { bottom: calc(var(--sab) + 96px); } .dock { bottom: calc(var(--sab) + 10px); } .greet { top: calc(var(--sat) + 70px); } }
 @media (prefers-reduced-motion: reduce) { .bars i, .play.pulse { animation: none; } }
+
+/* 窄屏终章保留更多空间展示贺卡。 */
+@media (max-width: 345px) {
+  .sheet .row .pill { flex: 1 1 0; padding-inline: 6px; font-size: 14px; }
+}

@@ -94,7 +94,7 @@ export class Game {
     const base = w < h * 0.8 ? 0.045 : 0;
     if (this.viewLift == null) this.viewLift = base;
     this.liftBase = base;
-    if (this.viewLift > 0.001) this.camera.setViewOffset(w, h, 0, Math.round(h * this.viewLift), w, h); else this.camera.clearViewOffset();
+    if (Math.abs(this.viewLift) > 0.001) this.camera.setViewOffset(w, h, 0, Math.round(h * this.viewLift), w, h); else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
   }
   resize() {
@@ -391,6 +391,7 @@ export class Game {
   onHit(e, other, sp) {
     this.lastAct = this.simT;
     if (this.state === 'ready') this.begin();
+    if (this.def.cat === 'music' && (e.note || e.chord)) this.audio.syncHit(this.simT, this.timeScale);
     if (this.def && this.def.onHit) this.def.onHit(e, this, other);
     this.emit('hit', e, sp);
   }

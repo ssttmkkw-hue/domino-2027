@@ -1,9 +1,9 @@
 // New Year Edition levels: chain reactions, New Year songs, and a finale that reveals "2027 新年快乐".
 import * as P from '../paths.js';
 import { spectacles } from './spectacles.js';
-import { machines } from './machines.js';
+import { machines, relays } from './machines.js';
 import { music, assign, playChord } from './music.js';
-import { pictures } from './pictures.js';
+import { pictures, postcard, tiles } from './pictures.js';
 import { lab } from './lab.js';
 import { impossible } from './impossible.js';
 import { wonders } from './wonders.js';
@@ -26,7 +26,7 @@ const JB = { notes: [...JB_A, ...JB_B, [64, 2], [62, 2], [62, 2], [64, 2], [62, 
 // "Ode to Joy" (Beethoven, 1824)
 const OJ_A = [[64, 2], [64, 2], [65, 2], [67, 2], [67, 2], [65, 2], [64, 2], [62, 2], [60, 2], [60, 2], [62, 2], [64, 2], [62, 3], [60, 1], [60, 4]];
 const OJ_B = [[62, 2], [62, 2], [64, 2], [60, 2], [62, 2], [64, 1], [65, 1], [64, 2], [60, 2], [62, 2], [64, 1], [65, 1], [64, 2], [62, 2], [60, 2], [62, 2], [55, 4]];
-const OJ = { notes: [...OJ_A, ...OJ_B, ...OJ_A], chords: [C, C, Gs, Gs, C, C, Gs, C, Gs, C, Gs, C, Gs, Am, C, Gs, C, C, Gs, Gs, C, C, Gs, C] };
+const OJ = { notes: [...OJ_A.slice(0, 12), [64, 3], [62, 1], [62, 4], ...OJ_A, ...OJ_B, ...OJ_A], chords: [C, C, Gs, Gs, C, C, C, Gs, C, C, Gs, Gs, C, C, Gs, C, Gs, C, Gs, C, Gs, Am, C, Gs, C, C, Gs, Gs, C, C, Gs, C] };
 // "Auld Lang Syne" (traditional): the verse, then its second half once more as a coda
 const ALS_T = [[67, 3], [64, 1], [64, 2], [60, 2], [62, 3], [60, 1], [62, 2], [64, 2], [60, 3], [57, 1], [57, 2], [55, 2]];
 const ALS = {
@@ -218,7 +218,7 @@ const BASE = [
       const px = picture(T, W, H, RA, GAP, rng);
       for (let col = 0; col < W; col++) for (let row = 0; row < H; row++) {
         if (row >= RA && row < RA + GAP) continue;
-        B.domino(x0 + row * dx, z0 - col * dz, 0, { color: '#f1ebdf', color2: px[row][col] }).field = row < RA ? 1 : 2;
+        B.domino(x0 + row * dx, z0 - col * dz, 0, { style: 'pastel', color: '#f1ebdf', color2: px[row][col] }).field = row < RA ? 1 : 2;
       }
       // a diagonal row feeds every lane of a field; the top one starts on the left, the lower one on the right
       const fxA = x0 - 0.52, fxB = x0 + (RA + GAP) * dx - 0.52, gold = '#ffcf6b';
@@ -285,7 +285,62 @@ const HAN16 = {
 };
 
 const EXTRA = [
-  // ---- music ----
+  // 《The Baby’s Opera》（1877）高声部移调，每行一小节。
+  song({
+    id: 'mulberry', name: 'Mulberry Bush', zh: '桑树绕圈舞', env: 'garden', style: 'ceramic', per: 2, bar: 6, off: 0, timbre: 'marimba',
+    mel: { notes: [
+      [60, 1], [60, 1], [60, 1], [60, 2], [64, 1],
+      [67, 2], [64, 1], [60, 2], [60, 1],
+      [62, 2], [62, 1], [62, 2], [64, 1],
+      [62, 2], [59, 1], [55, 3],
+      [60, 1], [60, 1], [60, 1], [60, 2], [64, 1],
+      [67, 2], [64, 1], [60, 2], [64, 1],
+      [62, 1], [64, 1], [62, 1], [60, 1], [59, 1], [57, 1],
+      [55, 3], [55, 2], [0, 1],
+      [62, 1], [62, 1], [62, 1], [62, 2], [64, 1],
+      [62, 2], [59, 1], [55, 3],
+      [67, 1], [67, 1], [67, 1], [67, 2], [69, 1],
+      [67, 2], [64, 1], [60, 3],
+      [62, 1], [62, 1], [64, 1], [65, 2], [67, 1],
+      [69, 2], [71, 1], [72, 2], [69, 1],
+      [67, 1], [69, 1], [67, 1], [65, 1], [64, 1], [62, 1],
+      [60, 3], [60, 2], [0, 1],
+    ], chords: [C, C, Gs, Gs, C, C, Gs, Gs, Gs, Gs, C, C, Gs, F, Gs, C] },
+    mute: '#147461', notes: ['#ffbd55', '#fff6d9'], shape: len => fitLen(t => blossom(t, { lobes: 3, k: 0.14 }), len, 1, 14),
+    cam: { pitch: 0.9, follow: 16, spin: 0, radial: [0, 0] },
+  }),
+  song({
+    id: 'lavender', name: 'Lavender’s Blue', zh: '蓝色薰衣草', env: 'night', style: 'ceramic', per: 3, bar: 6, off: 0, timbre: 'kalimba',
+    mel: { notes: [
+      [60, 2], [67, 2], [67, 2],
+      [67, 2], [65, 1], [64, 1], [62, 1], [60, 1],
+      [60, 2], [69, 2], [69, 2],
+      [69, 6],
+      [60, 2], [67, 2], [67, 2],
+      [67, 2], [65, 1], [64, 1], [62, 1], [60, 1],
+      [65, 2], [64, 2], [62, 2],
+      [60, 6],
+    ], chords: [C, C, F, F, C, C, Gs, C] },
+    mute: '#6244a6', notes: ['#ffbd55', '#fff6d9'], shape: len => fitLen(t => blossom(t, { lobes: 2, k: 0.21, gap: 2.4 }), len, 1, 14),
+    cam: { pitch: 0.9, follow: 16, spin: 0, radial: [0, 0] },
+  }),
+  song({
+    id: 'threeships', name: 'Three Ships', zh: '三艘帆船', env: 'winter', style: 'ceramic', per: 4, bar: 6, off: 1, timbre: 'pluck',
+    mel: { notes: [
+      [60, 1],
+      [60, 2], [60, 1], [60, 2], [69, 1],
+      [67, 2], [65, 1], [64, 3],
+      [62, 1], [64, 1], [65, 1], [64, 3],
+      [62, 1], [64, 1], [65, 1], [64, 2], [60, 1],
+      [60, 2], [60, 1], [60, 2], [69, 1],
+      [67, 2], [65, 1], [64, 2], [67, 1],
+      [69, 1], [67, 1], [65, 1], [64, 1], [62, 1], [60, 1],
+      [62, 3], [60, 2],
+    ], chords: [C, C, Gs, Gs, C, C, F, Gs] },
+    mute: '#175e93', notes: ['#ffbd55', '#fff6d9'], shape: len => fitLen(t => tree(t, { n: 9, gap: 2.2 }), len, 1, 14),
+    cam: { pitch: 0.9, follow: 16, spin: 0, axis: true, yaw: 0 },
+  }),
+
   song({
     id: 'jasmine', name: 'Jasmine Flower', zh: '茉莉花', env: 'garden', style: 'ceramic', mel: MLH, per: 3, bar: 8, tr: 0, timbre: 'pluck',
     mute: '#f4f1e8', notes: ['#2f9e7c', '#9fe3c4'], slack: 6, shape: len => fitLen(meander, len, 5, 16),
@@ -358,7 +413,30 @@ const EXTRA = [
     },
   },
 
-  // ---- pictures ----
+  // 三张贺卡分别从中间、两侧和交错的琴键展开。
+  postcard('midnight', 'Midnight 2027', '零点 2027', 'night', tiles(DIG[2], DIG[0], DIG[2], DIG[7]),
+    (c, w) => Math.abs(c - (w - 1) / 2) * 0.15, ['#fff5a3', '#ff9960'], ['#141443', '#442058']),
+  postcard('wishes', 'New Year Wishes', '新年快乐', 'lunar', tiles(HAN.新, HAN.年, HAN.快, HAN.乐),
+    (c, w) => Math.min(c, w - 1 - c) * 0.13, ['#ffffee', '#ffdb7a'], ['#95152c', '#610934']),
+  postcard('ram', 'Year of the Sheep', '金羊迎春', 'garden', [
+    '00000000000000000',
+    '00011000000011000',
+    '00111100000111100',
+    '00100111111100100',
+    '00101111111110100',
+    '00011111111111000',
+    '01111111111111110',
+    '00111111111111100',
+    '00011001110011000',
+    '00011001110011000',
+    '00011111111111000',
+    '00001110001110000',
+    '00001111011110000',
+    '00000111111100000',
+    '00000011111000000',
+    '00000000000000000',
+  ], c => (c % 2) * 1.25 + c * 0.065, ['#fffde6', '#ffc461'], ['#062d43', '#09695f']),
+
   {
     ...from(pictures, 'reveal'), zh: '像素画', hint: 'tap', reseed: true,   // a different picture every time it is replayed
     cam: { pitch: 0.6, yaw: 0, follow: false, runPitch: 1.3, finish: 'top', topPitch: 1.45, spin: 0, zoom: 0.94 },
@@ -380,11 +458,13 @@ const EXTRA = [
       for (let col = 0; col < n; col++) for (let row = 0; row < n; row++) {
         const edge = row === 0 || col === 0 || row === n - 1 || col === n - 1, on = !edge && (glyph[(row - 2) >> 1] || '')[(col - 3) >> 1] === '1' && row >= 2 && col >= 3;
         const c = on ? g0.clone().lerp(g1, row / n) : edge ? new T.Color('#f0b93f') : bg0.clone().lerp(bg1, row / n).offsetHSL(0, 0, (rng() - 0.5) * 0.025);
-        B.domino(x0 + row * dx, z0 - col * dz, 0, { color: '#f6efe3', color2: c }).field = true;
+        B.domino(x0 + row * dx, z0 - col * dz, 0, { style: 'pastel', color: '#f6efe3', color2: c }).field = true;
       }
       const fx = x0 - 0.52, gold = '#ffcf6b';
       for (let k = 0; k < n / 2; k++) {
-        const a = B.domino(fx, z0 - k * dz, -PI / 4, { color: gold }), b = B.domino(fx, -z0 + k * dz, PI / 4, { color: gold });
+        // 中央两张向各自的像素列转正，避免慢动作下迎面互相支撑。
+        const angle = k === n / 2 - 1 ? 0.5 : PI / 4;
+        const a = B.domino(fx, z0 - k * dz, -angle, { color: gold }), b = B.domino(fx, -z0 + k * dz, angle, { color: gold });
         a.feed = b.feed = k;
         if (k % 3 === 0) { a.note = 62 + PENTA[(k / 3) % 5] + 12 * Math.floor(k / 15); b.note = a.note - 12; a.timbre = b.timbre = 'bell'; }
       }
@@ -437,7 +517,7 @@ const EXTRA = [
         const glyph = chars[(sx < 0 ? 't' : 'b') + (sz > 0 ? 'l' : 'r')], hd = cells[0][2], fu = Math.round(-Math.sin(hd)), fv = Math.round(Math.cos(hd));
         for (const [x, z, h] of cells) {
           const u = Math.round((zM - z) / d) + fu - 1, v = Math.round((x - xm) / d) + fv - 1, on = (glyph[v] || '')[u] === '1';
-          B.domino(x, z, h, { color: '#f1ebdf', color2: on ? g0.clone().lerp(g1, v / 16) : bg0.clone().lerp(bg1, (x + 12) / 24).offsetHSL(0, 0, (rng() - 0.5) * 0.025) }).field = true;
+          B.domino(x, z, h, { style: 'pastel', color: '#f1ebdf', color2: on ? g0.clone().lerp(g1, v / 16) : bg0.clone().lerp(bg1, (x + 12) / 24).offsetHSL(0, 0, (rng() - 0.5) * 0.025) }).field = true;
         }
         if (j < 3) ribbon(post, f, false);
       }
@@ -468,9 +548,9 @@ export const CATS = [
 ];
 const ORDER = {
   classic: ['wood', 'rainbow', 'galaxy', 'lotus', 'cherry'],
-  music: ['xinnian', 'crystal', 'jingle', 'joy', 'jasmine', 'twinkle', 'tigers', 'callresponse'],
-  machine: ['machine', 'giant', 'gallery', 'planet', 'fireworks'],
-  picture: ['reveal', 'fu', 'window', 'citylights', 'paint', 'hello'],
+  music: ['xinnian', 'crystal', 'jingle', 'joy', 'jasmine', 'twinkle', 'tigers', 'callresponse', 'mulberry', 'lavender', 'threeships'],
+  machine: ['machine', 'giant', 'gallery', 'planet', 'express', 'chimes', 'slide', 'fireworks'],
+  picture: ['reveal', 'fu', 'window', 'citylights', 'paint', 'midnight', 'ram', 'wishes', 'hello'],
 };
-const ALL = [...BASE, ...EXTRA];
+const ALL = [...BASE, ...EXTRA, ...relays];
 export const LEVELS = CATS.flatMap(c => ORDER[c.id].map(id => ({ ...ALL.find(l => l.id === id), cat: c.id })));

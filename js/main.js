@@ -132,9 +132,11 @@ async function boot() {
     app.plays[G.def.id] = (app.plays[G.def.id] || 0) + 1;
     G.slowFx = 1;
     if (G.def.onDone) { G.def.onDone(G); return; }
+    const world = G.world;
+    const celebrating = () => G.world === world && G.state === 'done' && !app.busy && !document.hidden;
     const b = G.bounds, cols = ['#ffe2a0', '#ffffff', '#ffc9a0'];
-    for (let i = 0; i < 3; i++) setTimeout(() => { if (G.state === 'done') fx.burst(b.cx + (Math.random() - 0.5) * b.r, 1 + Math.random() * 2, b.cz + (Math.random() - 0.5) * b.r, { n: 16, colors: cols, speed: 3, up: 3, size: 0.11, life: 1.5, grav: 2 }); }, i * 200);
-    [0, 4, 7, 12].forEach((n, i) => setTimeout(() => audio.note((G.def.key ?? 60) + 12 + n, 'bell', 0.24 - i * 0.02), i * 130));
+    for (let i = 0; i < 3; i++) setTimeout(() => { if (celebrating()) fx.burst(b.cx + (Math.random() - 0.5) * b.r, 1 + Math.random() * 2, b.cz + (Math.random() - 0.5) * b.r, { n: 16, colors: cols, speed: 3, up: 3, size: 0.11, life: 1.5, grav: 2 }); }, i * 200);
+    [0, 4, 7, 12].forEach((n, i) => setTimeout(() => celebrating() && audio.note((G.def.key ?? 60) + 12 + n, 'bell', 0.24 - i * 0.02), i * 130));
   });
   G.on('rewind', (ts, u) => fx.rewind(ts, u));
 

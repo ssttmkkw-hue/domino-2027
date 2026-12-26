@@ -37,7 +37,10 @@ for (const level of LEVELS) {
       });
       return result;
     };
+    // 从暂停中的上一关直接选关，新关第一次点击就应能推进。
+    g.paused = true;
     g.load(level);
+    assert.equal(g.paused, false);
     assert.ok(g.starters.length);
     const notes = g.ents.filter(e => e.note);
     if (level.mel) assert.deepEqual(notes.map(e => e.note), level.mel.notes.filter(([n]) => n).map(([n]) => n + (level.tr || 0)));

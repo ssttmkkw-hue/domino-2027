@@ -99,10 +99,13 @@ export class Game {
   }
   resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight;
-    this.renderer.setPixelRatio(this.pr);
-    this.renderer.setSize(w, h, false);
-    this.composer.setPixelRatio(this.pr);
-    this.composer.setSize(w, h);
+    const resized = w !== this.vw || h !== this.vh;
+    const ratioChanged = this.renderer.getPixelRatio() !== this.pr;
+    if (!resized && !ratioChanged) return;
+    this.renderer.setDrawingBufferSize(w, h, this.pr);
+    // 后处理器切换像素比时已自动按当前尺寸重设各通道。
+    if (ratioChanged) this.composer.setPixelRatio(this.pr);
+    if (resized) this.composer.setSize(w, h);
     this.camera.aspect = w / h;
     // keep a comfortable horizontal field of view on portrait screens
     this.camera.fov = w < h ? Math.min(62, 38 * Math.pow(h / w, 0.55)) : 38;
@@ -149,6 +152,7 @@ export class Game {
       this.sceneGroup.remove(o);
       o.traverse(c => { if (c.geometry && !c.userData.shared) c.geometry.dispose(); });
     }
+    this.paused = false; this.groundEnt = null;
     this.ents.length = 0; this.dyn.length = 0; this.movers.length = 0; this.colMap.clear();
     this.timers.length = 0; this.glows.length = 0; this.frozenGrid.clear(); this.starters = [];
     this.simT = 0; this.stepN = 0; this.fallen = 0; this.total = 0; this.acc = 0; this.hint = null;

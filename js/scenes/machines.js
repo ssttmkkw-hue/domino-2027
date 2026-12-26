@@ -90,6 +90,19 @@ function relay(id, name, zh, env, style, setup) {
 }
 
 export const relays = [
+  relay('drawbridge', 'Drawbridge Return', '吊桥折返', 'garden', 'ceramic', (B, G) => {
+    const outward = B.bridge(-7, 0.12, 0, 0, { color: '#ef9954' });
+    const back = B.bridge(2, 0.12, 5, Math.PI, { color: '#40bfb0' });
+    const bend = B.run(P.concat(P.line(-3, 0, 9, 0), P.arc(9, 2.5, 2.5, -Math.PI / 2, Math.PI / 2),
+      P.line(9, 5, 3.7, 5)), { t0: 0.04, t1: 0.48 });
+    B.button(3, 0, 5, { color: '#40bfb0', filter: e => e === bend.at(-1), onPress() {
+      G.mark('return');
+      back.release();
+    } });
+    B.run(P.line(-2, 5, -13, 5), { t0: 0.48, t1: 0.85 });
+    B.pyramid(-13.72, 5, { n: 5, bs: 0.38, depth: 0.16, h: Math.PI / 2 });
+    return outward.release;
+  }),
   relay('junction', 'Twin Rail Junction', '双轨会车', 'winter', 'ceramic', (B, G) => {
     const hammer = B.pendulum(6, 4.3, 0, { len: 3.35, angle: -1.15, r: 0.5, color: '#ffca52' });
     const arrived = new Set();

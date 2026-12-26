@@ -11,7 +11,7 @@ for (const l of LEVELS) assert.ok(l.zh && l.build && l.id);
 const noop = () => {};
 const stub = new Proxy({}, { get: () => noop });
 for (const level of LEVELS) {
-  if (level.cat !== 'music' && !['machine', 'junction', 'express', 'chimes', 'slide', 'ram', 'midnight', 'wishes', 'window', 'fu', 'hello'].includes(level.id)) continue;
+  if (level.cat !== 'music' && !['machine', 'drawbridge', 'junction', 'express', 'chimes', 'slide', 'ram', 'midnight', 'wishes', 'window', 'fu', 'hello'].includes(level.id)) continue;
   for (const hz of [60, 120, 240]) {
     const lowQ = hz === 60;
     const g = Object.assign(new Game(), { THREE, RAPIER, K, lowQ, headless: true,
@@ -42,6 +42,16 @@ for (const level of LEVELS) {
     while (g.simT < 90 && (g.simT - g.lastAct < 3 || g.timers.length) && g.fallen < g.total) g.stepOnce(1 / hz);
     console.log(level.zh, hz, g.fallen, '/', g.total, '音符', notes.length, '标记', g.marks);
     if (g.fallen !== g.total || notes.some(e => !e.hit)) process.exitCode = 1;
+    if (level.id === 'drawbridge') {
+      assert.deepEqual(g.marks.map(([name]) => name), ['drawbridge', 'return']);
+      const [[, start], [, turn]] = g.marks;
+      assert.ok(turn - start > 3 && g.simT - turn > 1);
+      // 末牌刚倒时塔应仍直立，再给积木两秒落地。
+      const top = g.ents.filter(e => e.kind === K.BLOCK).at(-1);
+      assert.ok(top.rb.translation().y > 1.6);
+      for (let i = 0; i < 2 * hz; i++) g.stepOnce(1 / hz);
+      assert.ok(top.rb.translation().y < 0.9);
+    }
     if (level.id === 'junction') {
       assert.deepEqual(g.marks.map(([name]) => name), ['junction', 'blue', 'red', 'hammer']);
       const [, [, blue], [, red], [, hammer]] = g.marks;

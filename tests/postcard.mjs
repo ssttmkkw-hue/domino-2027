@@ -80,3 +80,8 @@ assert.equal(balloon.size, 21);
   for (let c = band * 3; c < band * 3 + 3; c++) assert.equal(balloon.get(c), i * 240);
 });
 console.log('晨曦热气球七束色带交替合拢时序通过');
+
+const keys = columnTimes('rainbowKeys', 33);
+assert.equal(keys.size, 27);
+for (let c = 0; c < 27; c++) assert.equal(keys.get(c), Math.floor(c / 4) * 320);
+console.log('七色琴键全部 27 列分组起拍通过');

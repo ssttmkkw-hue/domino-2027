@@ -104,7 +104,7 @@ export function tiles(a, b, c, d) {
 }
 
 // 每列只推第一张，后续完全由碰撞传播。延迟采用模拟时钟，随暂停和慢放同步。
-export function postcard(id, name, zh, env, rows, delay, ink, paper, accent) {
+export function postcard(id, name, zh, env, rows, delay, ink, paper, accent, score) {
   const valid = accent ? /^[012]+$/ : /^[01]+$/;
   if (rows.length < 2 || rows.some(row => row.length !== rows[0].length || !valid.test(row))) {
     throw new Error(zh + '：贺卡行宽或色号无效');
@@ -121,13 +121,14 @@ export function postcard(id, name, zh, env, rows, delay, ink, paper, accent) {
         const start = new G.THREE.Color(a), end = new G.THREE.Color(b);
         return rows.map((_, r) => start.clone().lerp(end, r / (h - 1)));
       };
-      const palette = [gradient(paper), gradient(ink)];
+      const palette = [gradient(paper), score ? null : gradient(ink)];
       if (accent) palette.push(gradient(accent));
+      const keyColors = score?.map(key => new G.THREE.Color(key.color));
       const heads = [];
       for (let c = 0; c < w; c++) {
         const z = ((w - 1) / 2 - c) * 0.56;
         rows.forEach((row, r) => {
-          const color2 = palette[row[c]][r];
+          const color2 = row[c] === '1' && score ? keyColors[c] : palette[row[c]][r];
           const e = B.domino(x + r * 0.52, z, 0, { style: 'pastel', color: face, color2 });
           e.field = true;
           if (!r) heads.push(e);
@@ -138,7 +139,9 @@ export function postcard(id, name, zh, env, rows, delay, ink, paper, accent) {
         heads.forEach((e, c) => G.after(delay(c, w), () => {
           if (e.fallen || e.hit) return;
           G.pushEnt(e, G.forwardOf(e));
-          if (c % 4 === 1) {
+          if (score) {
+            if (score[c].pitch != null) G.audio.note(score[c].pitch, 'piano', 0.52);
+          } else if (c % 4 === 1) {
             // 宽贺卡超过七组时继续按五声音阶升八度。
             const group = Math.floor(c / 4);
             const pitch = 60 + 12 * Math.floor(group / 5) + [0, 2, 4, 7, 9][group % 5];
@@ -149,4 +152,22 @@ export function postcard(id, name, zh, env, rows, delay, ink, paper, accent) {
     },
     onFall(e) { e.launch?.(); },
   };
+}
+
+
+// 七根彩色琴条随音高逐渐缩短。每根琴条中列负责发声，间隔列只揭示背景。
+export function rainbowKeys() {
+  const colors = ['#ff415b', '#ff882e', '#ffda36', '#58e483', '#31d9ff', '#587aff', '#c473ff'];
+  const pitches = [60, 62, 64, 65, 67, 69, 71];
+  const columns = Array.from({ length: 27 }, (_, c) => {
+    const key = Math.floor(c / 4);
+    return { key, color: colors[key], pitch: c % 4 === 1 ? pitches[key] : null };
+  });
+  const rows = Array.from({ length: 33 }, (_, r) => columns.map(({ key }, c) => {
+    const edge = Math.min(r, 32 - r);
+    if (c % 4 === 3 || edge < 2 + key) return '0';
+    return c % 4 === 1 && edge === 4 + key ? '2' : '1';
+  }).join(''));
+  return postcard('rainbowKeys', 'Rainbow Keys', '七色琴键', 'night', rows,
+    c => columns[c].key * 0.32, null, ['#101735', '#241438'], ['#fffdeb', '#fffdeb'], columns);
 }

@@ -11,17 +11,18 @@ for (const l of LEVELS) assert.ok(l.zh && l.build && l.id);
 const noop = () => {};
 const stub = new Proxy({}, { get: () => noop });
 for (const level of LEVELS) {
-  if (level.cat !== 'music' && !['machine', 'freight', 'drawbridge', 'junction', 'express', 'chimes', 'slide', 'ram', 'lantern', 'midnight', 'orbit', 'hourglass', 'tulip', 'butterfly', 'beacon', 'heartbeat', 'liftoff', 'balloon', 'wishes', 'window', 'fu', 'hello'].includes(level.id)) continue;
+  if (level.cat !== 'music' && !['machine', 'freight', 'drawbridge', 'junction', 'express', 'chimes', 'slide', 'ram', 'lantern', 'midnight', 'orbit', 'hourglass', 'tulip', 'butterfly', 'beacon', 'heartbeat', 'liftoff', 'balloon', 'rainbowKeys', 'wishes', 'window', 'fu', 'hello'].includes(level.id)) continue;
   for (const hz of [60, 120, 240]) {
     const lowQ = hz === 60;
     const g = Object.assign(new Game(), { THREE, RAPIER, K, lowQ, headless: true,
       cam: { cfg: {}, over: { t: new THREE.Vector3() }, yaw: 0 }, sceneGroup: new THREE.Group(), batch: () => stub, audio: stub, fx: stub,
       styles: new Proxy({}, { get: () => ({ pal: t => new THREE.Color(t, 0, 0) }) }) });
-    const pitches = [];
+    const pitches = [], noteTimes = [];
     g.audio = Object.create(stub);
     g.audio.note = midi => {
       assert.ok(Number.isFinite(midi), level.zh + ' 出现无效音高');
       pitches.push(midi);
+      noteTimes.push(g.simT);
     };
     g.B = makeBuilder(g);
     addGadgets(g.B, g);
@@ -52,6 +53,18 @@ for (const level of LEVELS) {
     console.log(level.zh, hz, g.fallen, '/', g.total, '音符', notes.length, '标记', g.marks);
     if (g.fallen !== g.total || notes.some(e => !e.hit)) process.exitCode = 1;
     if (level.id === 'wishes') assert.deepEqual(pitches, [60, 74, 62, 72, 64, 69, 67]);
+    if (level.id === 'rainbowKeys') {
+      const pixels = g.ents.filter(e => e.field);
+      assert.equal(pixels.length, 27 * 33);
+      const back = (c, r) => pixels[c * 33 + r].color2;
+      assert.equal(new Set(Array.from({ length: 7 }, (_, k) => back(k * 4, 16).getHex())).size, 7);
+      for (let k = 0; k < 7; k++) {
+        assert.equal(back(k * 4, k + 1), back(3, k + 1));
+        assert.equal(back(k * 4, k + 2), back(k * 4, 30 - k));
+      }
+      assert.deepEqual(pitches, [60, 62, 64, 65, 67, 69, 71]);
+      noteTimes.forEach((t, i) => assert.ok(Math.abs(t - noteTimes[0] - i * 0.32) <= 1 / hz + 1e-8));
+    }
     if (level.id === 'balloon') {
       const pixels = g.ents.filter(e => e.field);
       assert.equal(pixels.length, 21 * 25);

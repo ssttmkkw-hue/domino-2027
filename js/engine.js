@@ -97,6 +97,23 @@ export class Game {
     if (Math.abs(this.viewLift) > 0.001) this.camera.setViewOffset(w, h, 0, Math.round(h * this.viewLift), w, h); else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
   }
+  lowerQuality() {
+    if (this.qLevel >= 3) return;
+    this.qLevel++;
+    if (this.qLevel === 3) {
+      // 低画质本来就使用 1024，按当前边长减半才会实际降低开销。
+      const shadow = this.sun.shadow;
+      shadow.mapSize.multiplyScalar(0.5);
+      shadow.map?.dispose();
+      shadow.map = null;
+    } else {
+      const target = this.qLevel === 1 ? Math.max(1, this.pr * 0.78) : Math.max(0.85, this.pr * 0.85);
+      this.pr = Math.min(this.pr, target);
+      this.resize();
+    }
+    this.frameMs = 18;
+  }
+
   resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight;
     const resized = w !== this.vw || h !== this.vh;

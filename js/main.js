@@ -191,11 +191,9 @@ async function boot() {
     // adaptive quality: step down if the device cannot keep up
     if (!G.headless && G.frameMs > 27) {
       if (++slowN > 80 && G.qLevel < 3) {
-        slowN = 0; G.qLevel++;
-        if (G.qLevel === 1) G.pr = Math.max(1, G.pr * 0.78);
-        else if (G.qLevel === 2) G.pr = Math.max(0.85, G.pr * 0.85);
-        else { G.sun.shadow.mapSize.set(1024, 1024); if (G.sun.shadow.map) { G.sun.shadow.map.dispose(); G.sun.shadow.map = null; } }
-        G.resize(); env.apply(); G.frameMs = 18;
+        slowN = 0;
+        G.lowerQuality();
+        env.apply();
       }
     } else slowN = Math.max(0, slowN - 1);
   }

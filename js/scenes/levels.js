@@ -3,7 +3,7 @@ import * as P from '../paths.js';
 import { spectacles } from './spectacles.js';
 import { machines, relays } from './machines.js';
 import { music, assign, playChord } from './music.js';
-import { pictures, postcard, tiles } from './pictures.js';
+import { pictures, postcard, rainbowKeys, tiles } from './pictures.js';
 import { lab } from './lab.js';
 import { impossible } from './impossible.js';
 import { wonders } from './wonders.js';
@@ -670,6 +670,7 @@ const EXTRA = [
     const band = Math.floor(c / 3);
     return (2 * Math.min(band, 6 - band) + (band > 3 ? 1 : 0)) * 0.24;
   }, ['#ff475e', '#ae2149'], ['#77dfff', '#fff3cf'], ['#fff6a4', '#ff9a16']),
+  rainbowKeys(),
   postcard('wishes', 'New Year Wishes', '新年快乐', 'lunar', tiles(HAN.新, HAN.年, HAN.快, HAN.乐),
     (c, w) => Math.min(c, w - 1 - c) * 0.13, ['#ffffee', '#ffdb7a'], ['#95152c', '#610934']),
   // 先勾出灯笼两侧，再从左到右点亮春字，流苏随中间牌列落下。
@@ -837,7 +838,7 @@ const ORDER = {
   classic: ['wood', 'rainbow', 'galaxy', 'lotus', 'cherry'],
   music: ['xinnian', 'crystal', 'jingle', 'joy', 'jasmine', 'twinkle', 'tigers', 'callresponse', 'mulberry', 'lavender', 'threeships'],
   machine: ['machine', 'giant', 'gallery', 'planet', 'express', 'chimes', 'slide', 'junction', 'freight', 'drawbridge', 'fireworks'],
-  picture: ['reveal', 'fu', 'window', 'citylights', 'paint', 'midnight', 'orbit', 'hourglass', 'tulip', 'butterfly', 'beacon', 'heartbeat', 'liftoff', 'balloon', 'ram', 'lantern', 'wishes', 'hello'],
+  picture: ['reveal', 'fu', 'window', 'citylights', 'paint', 'midnight', 'orbit', 'hourglass', 'tulip', 'butterfly', 'beacon', 'heartbeat', 'liftoff', 'balloon', 'rainbowKeys', 'ram', 'lantern', 'wishes', 'hello'],
 };
 const ALL = [...BASE, ...EXTRA, ...relays];
 export const LEVELS = CATS.flatMap(c => ORDER[c.id].map(id => ({ ...ALL.find(l => l.id === id), cat: c.id })));

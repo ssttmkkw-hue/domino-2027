@@ -11,7 +11,7 @@ for (const l of LEVELS) assert.ok(l.zh && l.build && l.id);
 const noop = () => {};
 const stub = new Proxy({}, { get: () => noop });
 for (const level of LEVELS) {
-  if (level.cat !== 'music' && !['express', 'chimes', 'slide', 'ram', 'midnight', 'wishes', 'window', 'fu', 'hello'].includes(level.id)) continue;
+  if (level.cat !== 'music' && !['machine', 'junction', 'express', 'chimes', 'slide', 'ram', 'midnight', 'wishes', 'window', 'fu', 'hello'].includes(level.id)) continue;
   for (const hz of [60, 120, 240]) {
     const lowQ = hz === 60;
     const g = Object.assign(new Game(), { THREE, RAPIER, K, lowQ, headless: true,
@@ -19,6 +19,18 @@ for (const level of LEVELS) {
       styles: new Proxy({}, { get: () => ({ pal: t => new THREE.Color(t, 0, 0) }) }) });
     g.B = makeBuilder(g);
     addGadgets(g.B, g);
+    // 检查车头单步位移，防止退回按最近采样点跳动的走法。
+    const train = g.B.train;
+    g.B.train = (path, options) => {
+      const result = train(path, options);
+      const head = result.units[0];
+      let { x, z } = head;
+      g.B.onStep(h => {
+        assert.ok(Math.hypot(head.x - x, head.z - z) <= (options.speed ?? 4.5) * h + 1e-6);
+        ({ x, z } = head);
+      });
+      return result;
+    };
     g.load(level);
     assert.ok(g.starters.length);
     const notes = g.ents.filter(e => e.note);
@@ -30,6 +42,12 @@ for (const level of LEVELS) {
     while (g.simT < 90 && (g.simT - g.lastAct < 3 || g.timers.length) && g.fallen < g.total) g.stepOnce(1 / hz);
     console.log(level.zh, hz, g.fallen, '/', g.total, '音符', notes.length, '标记', g.marks);
     if (g.fallen !== g.total || notes.some(e => !e.hit)) process.exitCode = 1;
+    if (level.id === 'junction') {
+      assert.deepEqual(g.marks.map(([name]) => name), ['junction', 'blue', 'red', 'hammer']);
+      const [, [, blue], [, red], [, hammer]] = g.marks;
+      assert.ok(red - blue > 0.25);
+      assert.equal(hammer, red);
+    }
     if (level.mel) assert.deepEqual(played, notes.map(e => e.order));
     g.clear();
   }

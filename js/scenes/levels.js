@@ -549,7 +549,7 @@ export const CATS = [
 const ORDER = {
   classic: ['wood', 'rainbow', 'galaxy', 'lotus', 'cherry'],
   music: ['xinnian', 'crystal', 'jingle', 'joy', 'jasmine', 'twinkle', 'tigers', 'callresponse', 'mulberry', 'lavender', 'threeships'],
-  machine: ['machine', 'giant', 'gallery', 'planet', 'express', 'chimes', 'slide', 'fireworks'],
+  machine: ['machine', 'giant', 'gallery', 'planet', 'express', 'chimes', 'slide', 'junction', 'fireworks'],
   picture: ['reveal', 'fu', 'window', 'citylights', 'paint', 'midnight', 'ram', 'wishes', 'hello'],
 };
 const ALL = [...BASE, ...EXTRA, ...relays];

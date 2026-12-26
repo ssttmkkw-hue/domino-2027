@@ -90,6 +90,29 @@ function relay(id, name, zh, env, style, setup) {
 }
 
 export const relays = [
+  relay('junction', 'Twin Rail Junction', '双轨会车', 'winter', 'ceramic', (B, G) => {
+    const hammer = B.pendulum(6, 4.3, 0, { len: 3.35, angle: -1.15, r: 0.5, color: '#ffca52' });
+    const arrived = new Set();
+    const trains = [-1, 1].map(side => {
+      const z = side * 2.4, color = side < 0 ? '#35a7ed' : '#f96748';
+      const train = B.train(P.line(-7, z, -1, z), { cars: 1, speed: side < 0 ? 5 : 3, color });
+      const lane = B.run(P.line(-0.35, z, 5.3, z), { t0: side < 0 ? 0.5 : 0, t1: side < 0 ? 0.7 : 0.18 });
+      // 仅本轨尾牌能解锁，重复接触不能替代另一轨。
+      B.button(6, 0, z, { color, filter: e => e === lane.at(-1), onPress() {
+        if (arrived.has(side)) return;
+        arrived.add(side);
+        G.mark(side < 0 ? 'blue' : 'red');
+        if (arrived.size === 2) {
+          G.mark('hammer');
+          hammer.release();
+        }
+      } });
+      return train;
+    });
+    B.run(P.line(6.55, 0, 14, 0), { t0: 0.12, t1: 0.48 });
+    B.pyramid(15.3, 0, { n: 5, h: Math.PI / 2 });
+    return () => trains.forEach(train => train.go());
+  }),
   relay('express', 'Snow Express', '雪国列车', 'winter', 'ceramic', B => {
     const train = B.train(P.smooth([[-7, 0], [-3, 0], [0, 2.5], [3, 2.5], [5, 2.5]]), { cars: 1 });
     B.run(P.concat(P.line(5.65, 2.5, 11, 2.5), P.arc(11, 0, 2.5, Math.PI / 2, -Math.PI / 2), P.line(11, -2.5, 1, -2.5)), { t0: 0.5, t1: 1 });

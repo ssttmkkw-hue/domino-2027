@@ -136,7 +136,12 @@ export function addGadgets(B, G) {
     const units = []; for (let i = 0; i <= cars; i++) units.push(mk(i));
     const T = { s: cars * 1.45 + 0.1, running: false, units, done: false };
     const place = (init) => units.forEach((u, i) => {
-      const s = Math.max(0, Math.min(L, T.s - i * 1.45)), p = sam[Math.min(sam.length - 1, Math.round(s / L * (sam.length - 1)))], q = yawQ(-p.h);
+      // 按行驶距离插值，慢动作下也能连续前进。跨越正负 π 时沿短弧转向。
+      const uTrack = Math.max(0, Math.min(L, T.s - i * 1.45)) / L * (sam.length - 1);
+      const j = Math.floor(uTrack), f = uTrack - j;
+      const a = sam[j], b = sam[j + 1] || a, dh = b.h - a.h;
+      const p = { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f };
+      const q = yawQ(-(a.h + Math.atan2(Math.sin(dh), Math.cos(dh)) * f));
       if (init) { u.rb.setTranslation(V(p.x, y0, p.z), false); u.rb.setRotation(Qo(q), false); u.x0 = p.x; u.z0 = p.z; u.q0 = q; }
       else { u.rb.setNextKinematicTranslation(V(p.x, y0, p.z)); u.rb.setNextKinematicRotation(Qo(q)); }
       u.x = p.x; u.y = y0; u.z = p.z; u.qx = q[0]; u.qy = q[1]; u.qz = q[2]; u.qw = q[3]; G.writeEnt(u);

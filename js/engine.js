@@ -198,7 +198,9 @@ export class Game {
     this.total = this.ents.reduce((n, e) => n + (e.kind === K.DOMINO ? 1 : 0), 0);
     this.introT = 0; this.introDur = intro && !this.headless ? Math.min(1.9, 0.7 + this.ents.length / 900) : 0;
     this.state = this.introDur > 0 ? 'intro' : 'ready';
-    if (this.state === 'intro') for (const e of this.ents) this.writeEnt(e, 0);
+    if (this.state === 'intro') {
+      for (const e of this.ents) { this.writeEnt(e, 0); e._ik = 0; }
+    }
     this.emit('load', def, res);
     if (this.state === 'ready') this.emit('ready');
   }
@@ -543,7 +545,7 @@ export class Game {
         const k = a <= 0 ? 0 : a >= 1 ? 1 : 1 + 2.2 * Math.pow(a - 1, 3) + 1.2 * Math.pow(a - 1, 2);
         if (e._ik !== k) { this.writeEnt(e, k); e._ik = k; }
       }
-      if (u >= 1) { for (const e of this.ents) this.writeEnt(e, 1); this.state = 'ready'; this.emit('ready'); }
+      if (u >= 1) { this.state = 'ready'; this.emit('ready'); }
     } else if (this.state === 'rewinding') this.rewindFrame(dt);
     else this.advance(dt);
 

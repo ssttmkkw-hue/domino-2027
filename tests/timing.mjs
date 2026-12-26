@@ -61,3 +61,32 @@ assert.equal(replay.state, 'idle');
 assert.equal(rendered, 0);
 assert.ok(writes < 20);
 console.log('倒放 128 帧实际写入次数', writes);
+
+// 按终章规模逐帧核对入场曲线，首尾帧不应重复写整场。
+const intro = Object.assign(new Game(), { sceneGroup: new THREE.Group() });
+const count = 1464;
+let changes = 0;
+intro.writeEnt = (e, scale) => {
+  assert.notEqual(e.scale, scale);
+  e.scale = scale;
+  changes++;
+};
+intro.load({ ground: 'none', build() {
+  for (let i = 0; i < count; i++) intro.ents.push({ batch: {} });
+  return build();
+} });
+assert.equal(changes, count);
+for (let frame = 1; frame <= 120 && intro.state === 'intro'; frame++) {
+  changes = 0;
+  intro.frame(1 / 60);
+  if (frame === 1 || intro.state === 'ready') assert.ok(changes < 20);
+  intro.ents.forEach((e, i) => {
+    const a = (intro.introT / intro.introDur * 1.35 - i / count) / 0.35;
+    const k = a <= 0 ? 0 : a >= 1 ? 1 : 1 + 2.2 * (a - 1) ** 3 + 1.2 * (a - 1) ** 2;
+    assert.equal(e.scale, k);
+  });
+}
+assert.equal(intro.state, 'ready');
+assert.ok(intro.ents.every(e => e.scale === 1));
+intro.clear();
+console.log('入场逐帧缩放与首尾写入次数通过');

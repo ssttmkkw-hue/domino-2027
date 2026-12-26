@@ -73,3 +73,10 @@ assert.deepEqual(Array.from({ length: 21 }, (_, c) => liftoff.get(c)), [
   140, 280, 420, 560, 1740, 1560, 1380, 1200, 1020, 840,
 ]);
 console.log('星火升空机身展开与尾翼合拢时序通过');
+
+const balloon = columnTimes('balloon', 25);
+assert.equal(balloon.size, 21);
+[0, 6, 1, 5, 2, 4, 3].forEach((band, i) => {
+  for (let c = band * 3; c < band * 3 + 3; c++) assert.equal(balloon.get(c), i * 240);
+});
+console.log('晨曦热气球七束色带交替合拢时序通过');

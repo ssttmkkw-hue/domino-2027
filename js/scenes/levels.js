@@ -413,11 +413,44 @@ const EXTRA = [
     },
   },
 
-  // 三张贺卡分别从中间、两侧和交错的琴键展开。
+  // 贺卡分别从中间、两侧和交错的琴键展开。
   postcard('midnight', 'Midnight 2027', '零点 2027', 'night', tiles(DIG[2], DIG[0], DIG[2], DIG[7]),
     (c, w) => Math.abs(c - (w - 1) / 2) * 0.15, ['#fff5a3', '#ff9960'], ['#141443', '#442058']),
   postcard('wishes', 'New Year Wishes', '新年快乐', 'lunar', tiles(HAN.新, HAN.年, HAN.快, HAN.乐),
     (c, w) => Math.min(c, w - 1 - c) * 0.13, ['#ffffee', '#ffdb7a'], ['#95152c', '#610934']),
+  // 先勾出灯笼两侧，再从左到右点亮春字，流苏随中间牌列落下。
+  postcard('lantern', 'Spring Lantern', '春灯', 'lunar', [
+    '000000000000000000000',
+    '000000000010000000000',
+    '000000000010000000000',
+    '000000111111111000000',
+    '000001111111111100000',
+    '000110000000000011000',
+    '001100000010000001100',
+    '011000111111111000110',
+    '010000000100000000010',
+    '110000111111111000011',
+    '110000001000000000011',
+    '110001111111111100011',
+    '110000010000010000011',
+    '110000100000001000011',
+    '010001011111110100010',
+    '011000010000010000110',
+    '001100011111110001100',
+    '000110010000010011000',
+    '000011011111110110000',
+    '000001000000000100000',
+    '000000111111111000000',
+    '000000000010000000000',
+    '000000001111100000000',
+    '000000001010100000000',
+    '000000001010100000000',
+    '000000000010000000000',
+  ], (c, w) => {
+    const edge = Math.min(c, w - 1 - c);
+    return edge < 5 ? edge * 0.18 : 1.1 + (c - 5) * 0.16;
+  }, ['#fffad1', '#ffbf42'], ['#560d32', '#aa1227']),
+
   postcard('ram', 'Year of the Sheep', '金羊迎春', 'garden', [
     '00000000000000000',
     '00011000000011000',
@@ -550,7 +583,7 @@ const ORDER = {
   classic: ['wood', 'rainbow', 'galaxy', 'lotus', 'cherry'],
   music: ['xinnian', 'crystal', 'jingle', 'joy', 'jasmine', 'twinkle', 'tigers', 'callresponse', 'mulberry', 'lavender', 'threeships'],
   machine: ['machine', 'giant', 'gallery', 'planet', 'express', 'chimes', 'slide', 'junction', 'drawbridge', 'fireworks'],
-  picture: ['reveal', 'fu', 'window', 'citylights', 'paint', 'midnight', 'ram', 'wishes', 'hello'],
+  picture: ['reveal', 'fu', 'window', 'citylights', 'paint', 'midnight', 'ram', 'lantern', 'wishes', 'hello'],
 };
 const ALL = [...BASE, ...EXTRA, ...relays];
 export const LEVELS = CATS.flatMap(c => ORDER[c.id].map(id => ({ ...ALL.find(l => l.id === id), cat: c.id })));

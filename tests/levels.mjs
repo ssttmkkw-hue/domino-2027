@@ -11,12 +11,18 @@ for (const l of LEVELS) assert.ok(l.zh && l.build && l.id);
 const noop = () => {};
 const stub = new Proxy({}, { get: () => noop });
 for (const level of LEVELS) {
-  if (level.cat !== 'music' && !['machine', 'drawbridge', 'junction', 'express', 'chimes', 'slide', 'ram', 'midnight', 'wishes', 'window', 'fu', 'hello'].includes(level.id)) continue;
+  if (level.cat !== 'music' && !['machine', 'drawbridge', 'junction', 'express', 'chimes', 'slide', 'ram', 'lantern', 'midnight', 'wishes', 'window', 'fu', 'hello'].includes(level.id)) continue;
   for (const hz of [60, 120, 240]) {
     const lowQ = hz === 60;
     const g = Object.assign(new Game(), { THREE, RAPIER, K, lowQ, headless: true,
       cam: { cfg: {}, over: { t: new THREE.Vector3() }, yaw: 0 }, sceneGroup: new THREE.Group(), batch: () => stub, audio: stub, fx: stub,
       styles: new Proxy({}, { get: () => ({ pal: t => new THREE.Color(t, 0, 0) }) }) });
+    const pitches = [];
+    g.audio = Object.create(stub);
+    g.audio.note = midi => {
+      assert.ok(Number.isFinite(midi), level.zh + ' 出现无效音高');
+      pitches.push(midi);
+    };
     g.B = makeBuilder(g);
     addGadgets(g.B, g);
     // 检查车头单步位移，防止退回按最近采样点跳动的走法。
@@ -42,6 +48,11 @@ for (const level of LEVELS) {
     while (g.simT < 90 && (g.simT - g.lastAct < 3 || g.timers.length) && g.fallen < g.total) g.stepOnce(1 / hz);
     console.log(level.zh, hz, g.fallen, '/', g.total, '音符', notes.length, '标记', g.marks);
     if (g.fallen !== g.total || notes.some(e => !e.hit)) process.exitCode = 1;
+    if (level.id === 'wishes') assert.deepEqual(pitches, [60, 74, 62, 72, 64, 69, 67]);
+    if (level.id === 'lantern') {
+      assert.equal(g.ents.filter(e => e.field).length, 21 * 26);
+      assert.deepEqual(pitches, [60, 69, 62, 64, 67]);
+    }
     if (level.id === 'drawbridge') {
       assert.deepEqual(g.marks.map(([name]) => name), ['drawbridge', 'return']);
       const [[, start], [, turn]] = g.marks;

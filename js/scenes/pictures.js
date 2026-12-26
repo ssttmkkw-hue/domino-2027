@@ -127,7 +127,12 @@ export function postcard(id, name, zh, env, rows, delay, ink, paper) {
         heads.forEach((e, c) => G.after(delay(c, w), () => {
           if (e.fallen || e.hit) return;
           G.pushEnt(e, G.forwardOf(e));
-          if (c % 4 === 1) G.audio.note(60 + [0, 2, 4, 7, 9, 12, 14][Math.floor(c / 4)], 'kalimba', 0.46);
+          if (c % 4 === 1) {
+            // 宽贺卡超过七组时继续按五声音阶升八度。
+            const group = Math.floor(c / 4);
+            const pitch = 60 + 12 * Math.floor(group / 5) + [0, 2, 4, 7, 9][group % 5];
+            G.audio.note(pitch, 'kalimba', 0.46);
+          }
         }));
       };
     },

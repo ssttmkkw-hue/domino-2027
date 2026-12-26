@@ -289,7 +289,8 @@ export class Game {
     this.acc += Math.min(dt, 0.05) * this.timeScale * (this.slowFx || 1);
     let n = 0;
     while (this.acc >= h - 1e-6 && n < 6) { this.stepOnce(h); this.acc -= h; n++; }
-    if (n === 6) this.acc = 0;
+    // 达到单帧上限时保留不足一步的余量，避免连续慢帧丢拍。
+    if (n === 6 && this.acc >= h) this.acc %= h;
   }
 
   stepOnce(h) {

@@ -40,3 +40,31 @@ assert.equal(batch.mesh.instanceMatrix.array[7 * 16 + 12], 7);
 assert.deepEqual(batch.mesh.instanceMatrix.updateRanges, [{ start: 32768, count: 16 }]);
 batch.dispose();
 console.log('矩阵局部更新、连续提交、隐藏复用与扩容通过');
+
+const lights = new InstBatch(new THREE.Scene(), new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(), 2048);
+for (let i = 0; i < 100; i++) lights.add();
+const glow = lights.mesh.geometry.attributes.aGlow;
+transfers.length = 0;
+function uploadGlow() {
+  lights.flush();
+  attrs.update(glow, 34962);
+}
+lights.setGlow(10, 0.3);
+uploadGlow();
+lights.setGlow(77, 0.6);
+lights.flush();
+assert.deepEqual(glow.updateRanges, [{ start: 77, count: 1 }]);
+uploadGlow();
+lights.setGlow(77, 0.6);
+uploadGlow();
+assert.deepEqual(transfers, [8192, 4]);
+lights.remove(77);
+assert.equal(lights.add(), 77);
+assert.equal(glow.array[77], 0);
+uploadGlow();
+lights.clear();
+uploadGlow();
+assert.equal(glow.array[10], 0);
+assert.deepEqual(transfers, [8192, 4, 4, 400]);
+lights.dispose();
+console.log('辉光局部上传、重复值跳过、复用与清场通过');

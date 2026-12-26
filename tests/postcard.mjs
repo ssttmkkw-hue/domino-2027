@@ -93,3 +93,9 @@ assert.equal(snow.size, 23);
   assert.equal(snow.get(11 + d), ms);
 });
 console.log('冰晶绽放左右同步加速时序通过');
+
+const sail = columnTimes('moonSail', 27);
+assert.equal(sail.size, 23);
+[0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 21, 19, 17, 15, 13, 11, 9, 7, 5, 3, 1]
+  .forEach((c, i) => assert.equal(sail.get(c), i * 110));
+console.log('月下扬帆隔列折返时序通过');

@@ -9,7 +9,7 @@ export class InstBatch {
   constructor(scene, geo, mat, cap = 256, { cast = true, receive = true } = {}) {
     this.scene = scene; this.srcGeo = geo; this.mat = mat; this.cap = 0; this.hi = 0;
     this.free = []; this.cast = cast; this.receive = receive; this.mesh = null;
-    this.dirtyC = this.dirtyG = false;
+    this.dirtyC = false;
     this._alloc(cap);
   }
   _alloc(cap) {
@@ -27,7 +27,8 @@ export class InstBatch {
     this.col = col; this.c2 = c2; this.gl = gl; this.m = mesh.instanceMatrix.array;
     mesh.instanceColor = new THREE.InstancedBufferAttribute(col, 3);
     geo.setAttribute('aColor2', new THREE.InstancedBufferAttribute(c2, 3));
-    geo.setAttribute('aGlow', new THREE.InstancedBufferAttribute(gl, 1));
+    geo.setAttribute('aGlow', new THREE.InstancedBufferAttribute(gl, 1)
+      .setUsage(THREE.DynamicDrawUsage).onUpload(function () { this.clearUpdateRanges(); }));
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     // 首次创建 WebGL 缓冲区时 Three.js 不会自动清空局部范围。
     mesh.instanceMatrix.onUpload(function () { this.clearUpdateRanges(); });
@@ -37,7 +38,9 @@ export class InstBatch {
     // 新缓冲区首次渲染会完整上传，包括扩容时复制的旧矩阵。
     this.matrixStart = cap;
     this.matrixEnd = 0;
-    this.dirtyC = this.dirtyG = true;
+    this.dirtyC = true;
+    this.glowStart = cap;
+    this.glowEnd = 0;
   }
   add() {
     if (this.free.length) return this.free.pop();
@@ -45,13 +48,18 @@ export class InstBatch {
     this.mesh.count = ++this.hi;
     return this.hi - 1;
   }
-  remove(i) { this.hide(i); this.gl[i] = 0; this.dirtyG = true; this.free.push(i); }
+  remove(i) { this.hide(i); this.setGlow(i, 0); this.free.push(i); }
   markMatrix(i) {
     this.matrixStart = Math.min(this.matrixStart, i);
     this.matrixEnd = Math.max(this.matrixEnd, i + 1);
   }
   hide(i) { this.m.fill(0, i * 16, i * 16 + 16); this.markMatrix(i); }
-  clear() { this.hi = 0; this.free.length = 0; this.mesh.count = 0; this.gl.fill(0); this.dirtyG = true; }
+  clear() {
+    this.gl.fill(0, 0, this.hi);
+    this.glowStart = 0;
+    this.glowEnd = Math.max(this.glowEnd, this.hi);
+    this.hi = 0; this.free.length = 0; this.mesh.count = 0;
+  }
   setTRS(i, px, py, pz, qx, qy, qz, qw, sx, sy, sz) {
     const m = this.m, o = i * 16;
     const x2 = qx + qx, y2 = qy + qy, z2 = qz + qz;
@@ -65,7 +73,12 @@ export class InstBatch {
   }
   setColor(i, c) { const o = i * 3; this.col[o] = c.r; this.col[o + 1] = c.g; this.col[o + 2] = c.b; this.dirtyC = true; }
   setColor2(i, c) { const o = i * 3; this.c2[o] = c.r; this.c2[o + 1] = c.g; this.c2[o + 2] = c.b; this.dirtyC = true; }
-  setGlow(i, v) { this.gl[i] = v; this.dirtyG = true; }
+  setGlow(i, v) {
+    if (this.gl[i] === Math.fround(v)) return;
+    this.gl[i] = v;
+    this.glowStart = Math.min(this.glowStart, i);
+    this.glowEnd = Math.max(this.glowEnd, i + 1);
+  }
   flush() {
     const me = this.mesh;
     if (this.matrixStart < this.matrixEnd) {
@@ -76,7 +89,13 @@ export class InstBatch {
       this.matrixEnd = 0;
     }
     if (this.dirtyC) { me.instanceColor.needsUpdate = true; me.geometry.attributes.aColor2.needsUpdate = true; this.dirtyC = false; }
-    if (this.dirtyG) { me.geometry.attributes.aGlow.needsUpdate = true; this.dirtyG = false; }
+    if (this.glowStart < this.glowEnd) {
+      const glow = me.geometry.attributes.aGlow;
+      glow.addUpdateRange(this.glowStart, this.glowEnd - this.glowStart);
+      glow.needsUpdate = true;
+      this.glowStart = this.cap;
+      this.glowEnd = 0;
+    }
   }
   setMaterial(mat) { this.mat = mat; this.mesh.material = mat; }
   dispose() { this.scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh.dispose(); }

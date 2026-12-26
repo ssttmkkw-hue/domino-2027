@@ -11,7 +11,7 @@ for (const l of LEVELS) assert.ok(l.zh && l.build && l.id);
 const noop = () => {};
 const stub = new Proxy({}, { get: () => noop });
 for (const level of LEVELS) {
-  if (level.cat !== 'music' && !['machine', 'freight', 'drawbridge', 'junction', 'express', 'chimes', 'slide', 'ram', 'lantern', 'midnight', 'orbit', 'hourglass', 'tulip', 'butterfly', 'beacon', 'heartbeat', 'liftoff', 'balloon', 'rainbowKeys', 'snowflake', 'wishes', 'window', 'fu', 'hello'].includes(level.id)) continue;
+  if (level.cat !== 'music' && !['machine', 'freight', 'drawbridge', 'junction', 'express', 'chimes', 'slide', 'ram', 'lantern', 'midnight', 'orbit', 'hourglass', 'tulip', 'butterfly', 'beacon', 'heartbeat', 'liftoff', 'balloon', 'rainbowKeys', 'snowflake', 'moonSail', 'wishes', 'window', 'fu', 'hello'].includes(level.id)) continue;
   for (const hz of [60, 120, 240]) {
     const lowQ = hz === 60;
     const g = Object.assign(new Game(), { THREE, RAPIER, K, lowQ, headless: true,
@@ -64,6 +64,14 @@ for (const level of LEVELS) {
       }
       assert.deepEqual(pitches, [60, 62, 64, 65, 67, 69, 71]);
       noteTimes.forEach((t, i) => assert.ok(Math.abs(t - noteTimes[0] - i * 0.32) <= 1 / hz + 1e-8));
+    }
+    if (level.id === 'moonSail') {
+      const pixels = g.ents.filter(e => e.field);
+      assert.equal(pixels.length, 23 * 27);
+      const back = (c, r) => pixels[c * 27 + r].color2.getHex();
+      assert.equal(new Set([back(0, 14), back(7, 14), back(10, 14)]).size, 3);
+      assert.deepEqual(pitches, [72, 69, 67, 64, 62, 60]);
+      noteTimes.forEach((t, i) => assert.ok(Math.abs(t - noteTimes[0] - i * 0.22) <= 1 / hz + 1e-8));
     }
     if (level.id === 'snowflake') {
       const pixels = g.ents.filter(e => e.field);

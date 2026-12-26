@@ -62,6 +62,17 @@ const YB_C = [[72, 1], [74, 1], [72, 1], [69, 1], [67, 2], [72, 2]];
 const YB_D = [[62, 1], [64, 1], [67, 2], [64, 1], [62, 1], [60, 2]];
 const YUANBAO = { notes: [...YB_A, ...YB_B, ...YB_C, ...YB_A, ...YB_D, ...YB_B, [67, 1], [69, 1], [72, 2], [69, 2], [67, 2], [64, 2], [62, 2], [60, 4]], chords: [C, Gs, C, F, C, Gs, C, F, Gs, C, C] };
 
+const FD_A = [[60, 2], [64, 2], [67, 2], [64, 2], [69, 2], [67, 2], [64, 4]];
+const FD_B = [[67, 2], [69, 2], [72, 2], [69, 2], [67, 2], [64, 2], [67, 4]];
+const FD_C = [[72, 2], [69, 2], [67, 2], [69, 2], [72, 2], [74, 2], [72, 4]];
+const FD_D = [[64, 2], [67, 2], [64, 2], [62, 2], [64, 2], [62, 2], [60, 4]];
+const FUDAI = { notes: [...FD_A, ...FD_B, ...FD_C, ...FD_D, ...FD_A, ...FD_B, [67, 2], [64, 2], [62, 2], [64, 2], [62, 2], [60, 2], [60, 8]], chords: [C, C, F, C, Gs, C, F, Gs, C, C, F, C, Gs, C, C] };
+
+const NY_A = [[64, 2], [67, 2], [69, 2], [67, 2], [64, 2], [62, 2], [60, 4]];
+const NY_B = [[67, 2], [69, 2], [72, 2], [69, 2], [67, 2], [64, 2], [67, 4]];
+const NY_C = [[69, 1], [72, 1], [74, 2], [72, 2], [69, 2], [67, 2], [64, 4]];
+const NIANYU = { notes: [...NY_A, ...NY_B, ...NY_C, ...NY_A, [72, 2], [69, 2], [67, 2], [64, 2], [62, 2], [60, 2], [60, 8]], chords: [C, Gs, C, F, C, Gs, F, C, Gs, C, C] };
+
 function fitLen(make, len, lo, hi) {
   for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (P.length(make(mid)) < len) lo = mid; else hi = mid; }
   return make((lo + hi) / 2);
@@ -178,14 +189,43 @@ function coupletPath(a) {
   ], rc));
 }
 // Nested ingot spirals: wider at the two lobes, pinched at the waist.
+// Long axis stays on X so a yaw-0 portrait camera sees the ingot standing up the screen.
 function ingotSpiral(a) {
-  const rMax = a, rMin = Math.max(3.8, a * 0.36), gap = 2.22;
+  const rMax = a, rMin = Math.max(3.8, a * 0.36), gap = 2.72;
   const turns = Math.max(2.0, (rMax - rMin) / gap), pts = [], n = Math.ceil(turns * 210);
   for (let i = 0; i <= n; i++) {
-    const u = i / n, ang = PI / 2 + u * turns * TAU, r = rMin + (rMax - rMin) * u, lobe = 1 + 0.24 * Math.cos(2 * ang);
-    pts.push([Math.cos(ang) * r * 1.24 * lobe, Math.sin(ang) * r * 0.76 * lobe]);
+    const u = i / n, ang = PI / 2 + u * turns * TAU, r = rMin + (rMax - rMin) * u, lobe = 1 + 0.28 * Math.cos(2 * ang);
+    pts.push([Math.cos(ang) * r * 1.26 * lobe, Math.sin(ang) * r * 0.72 * lobe]);
   }
-  return portrait(pts);
+  return pts;
+}
+// Lucky-bag spiral: wide belly, cinched neck, long axis up the portrait screen.
+function luckyBag(a) {
+  const rMax = a, rMin = Math.max(3.45, a * 0.32), gap = 1.94;
+  const turns = Math.max(2.2, (rMax - rMin) / gap), pts = [], n = Math.ceil(turns * 220);
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, ang = -PI / 2 + u * turns * TAU, r = rMax + (rMin - rMax) * u;
+    const zHat = Math.sin(ang), belly = 0.78 + 0.22 * (1 - zHat);
+    const neck = zHat > 0.12 ? 1 - 0.42 * ((zHat - 0.12) / 0.88) : 1;
+    pts.push([Math.cos(ang) * r * belly * neck, Math.sin(ang) * r * 1.22]);
+  }
+  // Flip so the cinched neck and bow sit at the top of a yaw-0 portrait view.
+  return portrait(pts).map(([x, z]) => [-x, z]);
+}
+function bagNeck(pts) {
+  // yaw-0 portrait: smaller X sits at the top of the screen, where the cinched neck belongs.
+  const b = pathBox(pts);
+  return { b, neckX: b.x0, sign: -1 };
+}
+// Carp swim: a long S-curve along the portrait axis, fuller in the middle of each stroke.
+function fishSwim(s) {
+  const L = 16.2 * s, pts = [], n = 300;
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, x = -L / 2 + L * u, env = 0.38 + 0.62 * Math.sin(u * PI);
+    pts.push([x, Math.sin(u * PI * 2.35) * 3.55 * s * env]);
+  }
+  // Head of the swim sits at the top of a yaw-0 portrait view.
+  return pts.map(([x, z]) => [-x, z]);
 }
 function chimeSpiral(turns) { return P.spiral(0, 0, 2.4, 2.4 + turns * 1.9, turns, -PI / 2, 1); }
 function fuMeander(a) { return portrait(meander(a, { p: 1.78, ratio: 1.08, rc: 1.02 })); }
@@ -234,6 +274,23 @@ function lanternFrame(B, pts) {
   B.deco(B.mesh('cyl', 0.24, 0.1, 0.24, '#ffcf6b', { p: [top + 1.58, 0.12, b.cz], metal: 0.4, rough: 0.35 }));
   B.deco(B.mesh('cyl', 0.34, 0.08, 0.34, '#d8334a', { p: [top + 1.58, 0.2, b.cz], extra: { emissive: '#ff6a3a', emissiveIntensity: 0.35 } }));
   for (let i = 0; i < 7; i++) B.deco(B.mesh('cyl', 0.04, 0.55, 0.04, i % 2 ? '#d8334a' : '#ffcf6b', { p: [bot - 0.32 - i * 0.22, 0.26, b.cz], metal: 0.35, rough: 0.35 }));
+  // Outer palace-lantern ribs: a pinched oval cage sitting just outside the spiral.
+  const rx = b.w * 0.52 + 1.2, rz = b.d * 0.5 + 1.05, segs = 20;
+  const cage = a => {
+    const pinch = 0.6 + 0.4 * (1 - Math.cos(a) * Math.cos(a));
+    return [b.cx + Math.cos(a) * rx, b.cz + Math.sin(a) * rz * pinch];
+  };
+  for (let i = 0; i < segs; i++) {
+    const p0 = cage(i / segs * TAU), p1 = cage((i + 1) / segs * TAU);
+    const dx = p1[0] - p0[0], dz = p1[1] - p0[1], len = Math.hypot(dx, dz), h = Math.atan2(dz, dx);
+    B.deco(B.mesh('box', len * 0.92, 0.09, 0.12, i % 2 ? '#ffcf6b' : '#e24b4b', {
+      p: [(p0[0] + p1[0]) / 2, 0.11, (p0[1] + p1[1]) / 2], rot: [0, -h, 0], metal: 0.42, rough: 0.32,
+      extra: { emissive: '#ffb347', emissiveIntensity: 0.2 },
+    }));
+  }
+  for (const s of [-1, 1]) {
+    B.deco(B.mesh('box', b.w * 0.7, 0.08, 0.11, '#ffcf6b', { p: [b.cx, 0.12, b.cz + s * (b.d * 0.48 + 0.85)], metal: 0.42, rough: 0.32 }));
+  }
 }
 function coupletBanner(B, x, z, tall = 5.6) {
   const g = B.group(
@@ -277,6 +334,30 @@ function windowLattice(B, pts) {
   for (const [x, z] of [[x0, z0], [x0, z1], [x1, z0], [x1, z1]]) {
     B.deco(B.mesh('box', 0.42, 0.08, 0.42, '#ffcf6b', { p: [x, 0.1, z], rot: [0, PI / 4, 0], metal: 0.4, rough: 0.35 }));
   }
+}
+function coinMesh(B, x, z, s = 1) {
+  B.deco(B.mesh('cyl', 0.28 * s, 0.06 * s, 0.28 * s, '#ffcf6b', { p: [x, 0.05 * s, z], metal: 0.7, rough: 0.28, extra: { emissive: '#ffb347', emissiveIntensity: 0.3 } }));
+  B.deco(B.mesh('cyl', 0.1 * s, 0.07 * s, 0.1 * s, '#8a6230', { p: [x, 0.06 * s, z] }));
+}
+function bagBow(B, x, z, sign = 1) {
+  B.deco(B.mesh('cyl', 0.05, 1.35, 0.05, '#ffcf6b', { p: [x + sign * 0.85, 0.72, z], metal: 0.42, rough: 0.34 }));
+  B.deco(B.mesh('cyl', 0.22, 0.28, 0.22, '#ffcf6b', { p: [x, 0.22, z], metal: 0.45, rough: 0.32 }));
+  B.deco(B.mesh('ball', 0.62, 0.22, 0.38, '#d8334a', { p: [x, 0.28, z - 0.62], extra: { emissive: '#ff6a3a', emissiveIntensity: 0.32 } }));
+  B.deco(B.mesh('ball', 0.62, 0.22, 0.38, '#d8334a', { p: [x, 0.28, z + 0.62], extra: { emissive: '#ff6a3a', emissiveIntensity: 0.32 } }));
+  B.deco(B.mesh('box', 0.14, 0.1, 0.95, '#ffcf6b', { p: [x - sign * 0.15, 0.14, z], metal: 0.4, rough: 0.34 }));
+}
+function fishHead(B, head) {
+  const hx = head.x, hz = head.z, c = Math.cos(head.h), s = Math.sin(head.h);
+  B.deco(B.mesh('ball', 2.15, 0.92, 1.45, '#ffcf6b', { p: [hx + c * 0.85, 0.46, hz + s * 0.85], extra: { emissive: '#ffb347', emissiveIntensity: 0.42 } }));
+  B.deco(B.mesh('ball', 0.28, 0.28, 0.28, '#1a0a10', { p: [hx + c * 1.35 - s * 0.46, 0.7, hz + s * 1.35 + c * 0.46] }));
+  B.deco(B.mesh('ball', 0.28, 0.28, 0.28, '#1a0a10', { p: [hx + c * 1.35 + s * 0.46, 0.7, hz + s * 1.35 - c * 0.46] }));
+  B.deco(B.mesh('ball', 0.7, 0.16, 0.95, '#d8334a', { p: [hx - s * 1.35, 0.24, hz + c * 1.35] }));
+  B.deco(B.mesh('ball', 0.7, 0.16, 0.95, '#d8334a', { p: [hx + s * 1.35, 0.24, hz - c * 1.35] }));
+}
+function fishTail(B, tail) {
+  const c = Math.cos(tail.h), s = Math.sin(tail.h);
+  B.deco(B.mesh('ball', 0.5, 0.18, 1.7, '#d8334a', { p: [tail.x - c * 1.55 - s * 1.45, 0.22, tail.z - s * 1.55 + c * 1.45], extra: { emissive: '#ff6a3a', emissiveIntensity: 0.32 } }));
+  B.deco(B.mesh('ball', 0.5, 0.18, 1.7, '#d8334a', { p: [tail.x - c * 1.55 + s * 1.45, 0.22, tail.z - s * 1.55 - c * 1.45], extra: { emissive: '#ff6a3a', emissiveIntensity: 0.32 } }));
 }
 function lionHead(B, head) {
   const hx = head.x, hz = head.z, c = Math.cos(head.h), s = Math.sin(head.h);
@@ -351,6 +432,20 @@ function pearlFinish(B, G, sam, lv, { tint = '#ffcf6b' } = {}) {
     if (i === 6) { e.gong = true; e.note = (lv.key || 62) + 12; e.timbre = 'bell'; }
   }
 }
+// After the couplet banners finish, a rounded corner tips a gold lintel across the gate.
+function lintelFinish(B, G, sam, lv) {
+  const last = sam[sam.length - 1], b = pathBox(sam.map(p => [p.x, p.z]));
+  const r = 1.18, xL = last.x + 1.35, zL = last.z;
+  for (let i = 1; i <= 3; i++) B.domino(last.x + i * 0.45, last.z, 0, { color: i % 2 ? '#d8334a' : '#ffcf6b' });
+  const corner = P.resample(P.arc(xL, zL + r, r, -PI / 2, 0), 0.56, { fit: true });
+  corner.slice(1).forEach((p, i) => B.domino(p.x, p.z, p.h, { color: i % 2 ? '#ffcf6b' : '#d8334a' }));
+  const x = xL + r, zStart = zL + r, zEnd = b.z1 - 0.15, n = Math.max(10, Math.round((zEnd - zStart) / 0.58));
+  for (let i = 0; i <= n; i++) {
+    const z = zStart + (zEnd - zStart) * i / n;
+    const e = B.domino(x, z, PI / 2, { color: i % 2 ? '#d8334a' : '#ffcf6b', s: i === 0 || i === n ? 1.12 : 1 });
+    if (i === n) { e.gong = true; e.note = (lv.key || 62) + 12; e.timbre = 'sheng'; }
+  }
+}
 
 export const NEWYEAR_META = [
   { id: 'gongxi', notes: GONGXI.notes, chords: GONGXI.chords },
@@ -363,6 +458,8 @@ export const NEWYEAR_META = [
   { id: 'liondance', notes: LION.notes, chords: LION.chords },
   { id: 'chunlian', notes: CHUNLIAN.notes, chords: CHUNLIAN.chords },
   { id: 'yuanbao', notes: YUANBAO.notes, chords: YUANBAO.chords },
+  { id: 'fudai', notes: FUDAI.notes, chords: FUDAI.chords },
+  { id: 'nianyu', notes: NIANYU.notes, chords: NIANYU.chords },
 ];
 
 export const newyear = [
@@ -378,6 +475,8 @@ export const newyear = [
       lanternFrame(B, pts);
       lanternMesh(B, 0, -3.6, 0.9, 0.52);
       lanternMesh(B, 0, 3.6, 0.9, 0.52);
+      lanternMesh(B, -4.4, 0, 0.78, 0.46);
+      lanternMesh(B, 4.4, 0, 0.78, 0.46);
     },
     hit(e, G) { if (e.chord) G.audio.note(e.note + 12, 'chime', 0.1, e.x, e.y, e.z); },
   }),
@@ -504,31 +603,77 @@ export const newyear = [
       const b = pathBox(pts);
       coupletBanner(B, b.cx, b.z0 - 1.7, Math.min(8.4, b.w * 0.3));
       coupletBanner(B, b.cx, b.z1 + 1.7, Math.min(8.4, b.w * 0.3));
-      lintelPlaque(B, b.x1 + 1.2, b.cz);
+      lintelPlaque(B, b.x1 + 3.15, b.cz);
       lintelPlaque(B, b.x0 - 1.2, b.cz);
       fuPlaque(B, b.cx, 0, 0);
     },
-    hit(e, G) { if (e.chord) G.audio.one('fengling', 0.12, 1.02, e.x, e.y, e.z); },
+    after(B, G, sam, lv) { lintelFinish(B, G, sam, lv); },
+    hit(e, G) {
+      if (e.chord) G.audio.one('fengling', 0.12, 1.02, e.x, e.y, e.z);
+      if (e.gong) { G.audio.one('gong', 0.26, 0.84, e.x, e.y, e.z); G.fx.firework(e.x, 4.0, e.z, 0.08); }
+    },
+    doneDelay: 3.4,
   }),
   songNY({
     id: 'yuanbao', name: 'Gold Ingots', zh: '金元宝', env: 'eve', style: 'ceramic',
     mel: YUANBAO, per: 3, bar: 8, tr: 0, timbre: 'bell', mute: '#8a6230', notes: ['#ffe27a', '#ffcf6b'],
     slack: 4, shape: len => fitLen(ingotSpiral, len, 7, 16),
-    cam: { pitch: 0.9, yaw: 0, follow: 13, followPitch: 0.72, radial: [0, 0], zoom: 0.84 },
+    cam: { pitch: 0.9, yaw: 0, follow: 14, followPitch: 0.72, radial: [0, 0], zoom: 0.88 },
     pad: 3.2,
     dress(B, G, sam, pts, lv) {
       const b = pathBox(pts);
-      ingotMesh(B, 0, 0, 1.5, 0.15);
-      ingotMesh(B, b.cx, b.z0 - 1.45, 1.12, 0.2);
-      ingotMesh(B, b.cx, b.z1 + 1.45, 1.12, -0.2);
-      lv.lamps.push(lanternMesh(B, b.x0 - 1.6, 0, 0.82, 0.48));
-      lv.lamps.push(lanternMesh(B, b.x1 + 1.6, 0, 0.82, 0.48));
+      ingotMesh(B, 0, 0, 1.5, PI / 2);
+      ingotMesh(B, b.x0 - 1.55, b.cz, 1.12, PI / 2);
+      ingotMesh(B, b.x1 + 1.55, b.cz, 1.12, PI / 2);
+      lv.lamps.push(lanternMesh(B, b.cx, b.z0 - 1.55, 0.82, 0.48));
+      lv.lamps.push(lanternMesh(B, b.cx, b.z1 + 1.55, 0.82, 0.48));
     },
     after(B, G, sam, lv) { pearlFinish(B, G, sam, lv, { tint: '#ffe27a' }); },
     hit(e, G) {
       if (e.note != null && e.order % 6 === 0) G.fx.burst(e.x, 0.4, e.z, { n: 5, colors: ['#ffe27a', '#ffcf6b', '#fff3d0'], speed: 1.6, up: 1.8, size: 0.08, life: 0.55, grav: 2.2 });
       if (e.gong) { G.audio.one('gong', 0.26, 0.86, e.x, e.y, e.z); G.fx.firework(e.x, 4.1, e.z, 0.09); }
     },
+    doneDelay: 3.4,
+  }),
+  songNY({
+    id: 'fudai', name: 'Lucky Bags', zh: '福袋迎春', env: 'lunar', style: 'ceramic',
+    mel: FUDAI, per: 3, bar: 8, tr: 0, timbre: 'kalimba', mute: '#a01b2e', notes: ['#ffe9a8', '#ffd27a'],
+    slack: 5, shape: len => fitLen(luckyBag, len, 7, 16),
+    cam: { pitch: 0.9, yaw: 0, follow: 13, followPitch: 0.72, radial: [0, 0], zoom: 0.88 },
+    pad: 3.2,
+    dress(B, G, sam, pts, lv) {
+      const { b, neckX, sign } = bagNeck(pts);
+      bagBow(B, neckX + sign * 1.25, b.cz, sign);
+      fuPlaque(B, 0, 0, 0);
+      coinMesh(B, b.cx - 1.4, b.cz - 1.1, 1.05);
+      coinMesh(B, b.cx + 1.3, b.cz + 0.9, 0.95);
+      coinMesh(B, b.cx, b.cz + 1.6, 0.88);
+      lv.lamps.push(lanternMesh(B, b.x1 + 1.5, b.cz, 0.86, 0.5));
+    },
+    hit(e, G) {
+      if (e.note != null && e.order % 6 === 0) {
+        G.fx.burst(e.x, 0.38, e.z, { n: 5, colors: ['#ffe27a', '#ffcf6b', '#fff3d0'], speed: 1.5, up: 1.7, size: 0.08, life: 0.5, grav: 2.1 });
+        G.audio.note((e.note || 64) + 12, 'bell', 0.1, e.x, e.y, e.z);
+      }
+    },
+  }),
+  songNY({
+    id: 'nianyu', name: 'Year of Fish', zh: '年年有余', env: 'eve', style: 'ceramic',
+    mel: NIANYU, per: 3, bar: 8, tr: 0, timbre: 'xiao', mute: '#8f1a3a', notes: ['#ffcf6b', '#ff8a4a'],
+    slack: 5, shape: len => fitLen(fishSwim, len, 0.8, 8),
+    cam: { pitch: 0.88, yaw: 0, follow: 17, followPitch: 0.7, axis: true, spin: 0, zoom: 1.12 },
+    pad: 3.6,
+    dress(B, G, sam) {
+      fishHead(B, sam[sam.length - 1]);
+      fishTail(B, sam[0]);
+      sam.forEach((p, i) => {
+        if (i % 9 !== 3) return;
+        const s = 0.48 + (i % 18 === 3 ? 0.14 : 0);
+        B.deco(B.mesh('ball', s, s * 0.42, s * 0.8, i % 18 === 3 ? '#ffcf6b' : '#d8334a', { p: [p.x, 0.2, p.z], extra: { emissive: '#ff8a3a', emissiveIntensity: 0.24 } }));
+      });
+    },
+    after(B, G, sam, lv) { pearlFinish(B, G, sam, lv, { tint: '#ffe27a' }); },
+    hit(e, G) { if (e.gong) { G.audio.one('gong', 0.28, 0.84, e.x, e.y, e.z); G.fx.firework(e.x, 4.1, e.z, 0.09); } },
     doneDelay: 3.4,
   }),
 ];

@@ -85,6 +85,18 @@ const TY_C = [[72, 2], [69, 2], [67, 4], [69, 2], [72, 2], [74, 4]];
 const TY_D = [[64, 2], [67, 2], [64, 2], [62, 2], [60, 4], [60, 4]];
 const TANGYUAN = { notes: [...TY_A, ...TY_B, ...TY_C, ...TY_A, ...TY_B, ...TY_D, [67, 2], [64, 2], [62, 2], [60, 2], [60, 8]], chords: [C, F, C, Gs, C, F, C, Gs, F, C, Gs, C, C, C] };
 
+const MH_A = [[64, 2], [67, 2], [69, 2], [72, 2], [74, 2], [72, 2], [69, 4]];
+const MH_B = [[67, 2], [69, 2], [72, 2], [69, 2], [67, 2], [64, 2], [67, 4]];
+const MH_C = [[72, 2], [69, 2], [67, 2], [69, 2], [72, 2], [74, 2], [76, 4]];
+const MH_D = [[64, 2], [62, 2], [64, 2], [67, 2], [64, 2], [62, 2], [60, 4]];
+const MEIHUA = { notes: [...MH_A, ...MH_B, ...MH_C, ...MH_D, ...MH_A, ...MH_C, [67, 2], [64, 2], [62, 2], [64, 2], [62, 2], [60, 2], [60, 8]], chords: [C, C, F, C, Gs, C, F, Gs, C, C, F, C, Gs, C, C] };
+
+const TG_A = [[60, 2], [64, 2], [67, 4], [64, 2], [62, 2], [60, 4]];
+const TG_B = [[67, 2], [69, 2], [72, 4], [69, 2], [67, 2], [64, 4]];
+const TG_C = [[72, 2], [74, 2], [72, 2], [69, 2], [67, 2], [69, 2], [72, 4]];
+const TG_D = [[64, 2], [67, 2], [64, 2], [62, 2], [60, 4], [60, 4]];
+const TANGGUA = { notes: [...TG_A, ...TG_B, ...TG_C, ...TG_A, ...TG_B, ...TG_D, [67, 2], [64, 2], [62, 2], [60, 2], [60, 8]], chords: [C, F, C, Gs, C, F, C, Gs, F, C, Gs, C, C, C] };
+
 function fitLen(make, len, lo, hi) {
   for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (P.length(make(mid)) < len) lo = mid; else hi = mid; }
   return make((lo + hi) / 2);
@@ -150,10 +162,10 @@ function pathBox(pts) {
 }
 // Hanging firecracker string: a tall sine wave that reads as a fuse on a portrait screen.
 function crackerString(s) {
-  const L = 16 * s, amp = 3.15, pts = [], n = 240;
+  const L = 16 * s, amp = 6.8, pts = [], n = 280;
   for (let i = 0; i <= n; i++) {
     const u = i / n;
-    pts.push([-L / 2 + L * u, Math.sin(u * PI * 8) * amp]);
+    pts.push([-L / 2 + L * u, Math.sin(u * PI * 6) * amp]);
   }
   return pts;
 }
@@ -245,15 +257,9 @@ function fishBody(a) {
 }
 function topEnd(sam) { return sam.reduce((a, p) => p.x < a.x ? p : a, sam[0]); }
 function botEnd(sam) { return sam.reduce((a, p) => p.x > a.x ? p : a, sam[0]); }
-// Knot spiral: a smooth portrait oval that opens outward, dressed later with loops and tassels.
-function knotDiamond(a) {
-  const rMax = a, rMin = Math.max(3.35, a * 0.31), gap = 1.90;
-  const turns = Math.max(2.25, (rMax - rMin) / gap), pts = [], n = Math.ceil(turns * 230);
-  for (let i = 0; i <= n; i++) {
-    const u = i / n, ang = -PI / 2 + u * turns * TAU, r = rMin + (rMax - rMin) * u;
-    pts.push([Math.cos(ang) * r * 0.92, Math.sin(ang) * r * 1.14]);
-  }
-  return portrait(pts);
+// Pan Chang knot: a square meander turned 45 degrees, then reversed so the pearl finish leaves the outer tip.
+function knotPanChang(a) {
+  return P.xform(meander(a, { p: 1.82, ratio: 1.0, rc: 1.12 }), { rot: PI / 4 }).reverse();
 }
 // Tangyuan bowl: a round spiral, slightly wider than tall after the portrait turn.
 function tangyuanBowl(a) {
@@ -268,6 +274,30 @@ function tangyuanBowl(a) {
 }
 function chimeSpiral(turns) { return P.spiral(0, 0, 2.4, 2.4 + turns * 1.9, turns, -PI / 2, 1); }
 function fuMeander(a) { return portrait(meander(a, { p: 1.78, ratio: 1.08, rc: 1.02 })); }
+// Five-petal plum spiral, opening outward so a pearl can leave from the last petal.
+function plumBlossom(a) {
+  const rMax = a, rMin = Math.max(3.5, a * 0.32), gap = 2.08;
+  const turns = Math.max(2.2, (rMax - rMin) / gap), pts = [], n = Math.ceil(turns * 240);
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, ang = -PI / 2 + u * turns * TAU, r = rMin + (rMax - rMin) * u;
+    const petal = 1 + 0.12 * Math.cos(5 * ang);
+    pts.push([Math.cos(ang) * r * petal, Math.sin(ang) * r * petal * 1.1]);
+  }
+  return portrait(pts);
+}
+// Sugar-melon spiral: fuller belly, pinched tips, long axis up the portrait screen.
+function sugarMelon(a) {
+  const rMax = a, rMin = Math.max(3.45, a * 0.32), gap = 1.94;
+  const turns = Math.max(2.2, (rMax - rMin) / gap), pts = [], n = Math.ceil(turns * 230);
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, ang = -PI / 2 + u * turns * TAU, r = rMin + (rMax - rMin) * u;
+    const zHat = Math.sin(ang);
+    const belly = 0.72 + 0.28 * (1 - zHat * zHat);
+    const tip = Math.abs(zHat) > 0.55 ? 1 - 0.16 * ((Math.abs(zHat) - 0.55) / 0.45) : 1;
+    pts.push([Math.cos(ang) * r * belly * tip, Math.sin(ang) * r * 1.26]);
+  }
+  return portrait(pts);
+}
 
 function lanternMesh(B, x, z, s = 1, lit = 0.55) {
   const g = B.group(
@@ -424,6 +454,25 @@ function dumpling(B, x, z, s = 1) {
   B.deco(B.mesh('ball', 0.46 * s, 0.32 * s, 0.46 * s, '#fff6de', { p: [x, 0.28 * s, z], extra: { emissive: '#ffe9a8', emissiveIntensity: 0.24 } }));
   B.deco(B.mesh('ball', 0.16 * s, 0.08 * s, 0.16 * s, '#ffcf6b', { p: [x, 0.5 * s, z], metal: 0.25, rough: 0.4 }));
 }
+function plumFlower(B, x, z, s = 1) {
+  for (let i = 0; i < 5; i++) {
+    const a = -PI / 2 + i / 5 * TAU;
+    B.deco(B.mesh('ball', 0.34 * s, 0.1 * s, 0.2 * s, i % 2 ? '#ffd0dc' : '#ffb7c8', {
+      p: [x + Math.cos(a) * 0.28 * s, 0.16 * s, z + Math.sin(a) * 0.28 * s],
+      extra: { emissive: '#ff8aa0', emissiveIntensity: 0.28 },
+    }));
+  }
+  B.deco(B.mesh('ball', 0.12 * s, 0.08 * s, 0.12 * s, '#ffcf6b', { p: [x, 0.2 * s, z], metal: 0.3, rough: 0.35 }));
+}
+function candyMelon(B, x, z, s = 1, ry = 0) {
+  const g = B.group(
+    B.mesh('ball', 0.78 * s, 0.42 * s, 0.52 * s, '#f0c27a', { p: [0, 0.32 * s, 0], extra: { emissive: '#ffb347', emissiveIntensity: 0.28 } }),
+    B.mesh('ball', 0.22 * s, 0.16 * s, 0.22 * s, '#ffe9a8', { p: [0.62 * s, 0.34 * s, 0] }),
+    B.mesh('ball', 0.22 * s, 0.16 * s, 0.22 * s, '#ffe9a8', { p: [-0.62 * s, 0.34 * s, 0] }),
+    B.mesh('cyl', 0.05 * s, 0.7 * s, 0.05 * s, '#c9a36a', { p: [0.95 * s, 0.42 * s, 0], rot: [0, 0, PI / 2] }),
+  );
+  g.position.set(x, 0, z); g.rotation.y = ry; B.deco(g); return g;
+}
 function bowlRim(B, pts) {
   const b = pathBox(pts), rx = b.w * 0.52 + 1.15, rz = b.d * 0.52 + 1.15, segs = 22;
   for (let i = 0; i < segs; i++) {
@@ -538,6 +587,8 @@ export const NEWYEAR_META = [
   { id: 'nianyu', notes: NIANYU.notes, chords: NIANYU.chords },
   { id: 'zhongjie', notes: ZHONGJIE.notes, chords: ZHONGJIE.chords },
   { id: 'tangyuan', notes: TANGYUAN.notes, chords: TANGYUAN.chords },
+  { id: 'meihua', notes: MEIHUA.notes, chords: MEIHUA.chords },
+  { id: 'tanggua', notes: TANGGUA.notes, chords: TANGGUA.chords },
 ];
 
 export const newyear = [
@@ -570,8 +621,8 @@ export const newyear = [
     id: 'cracker', name: 'Firecrackers', zh: '鞭炮串', env: 'eve', style: 'ceramic',
     mel: CRACK, per: 3, bar: 8, tr: 0, timbre: 'marimba', mute: '#8f1a3a', notes: ['#ff6b4a', '#ffd27a'],
     slack: 3, shape: len => fitLen(crackerString, len, 0.8, 8),
-    cam: { pitch: 0.94, yaw: 0, follow: 22, followPitch: 0.76, axis: true, spin: 0, zoom: 1.08 },
-    pad: 2.2,
+    cam: { pitch: 0.94, yaw: 0, follow: 18, followPitch: 0.76, axis: true, spin: 0, zoom: 1.16 },
+    pad: 3.0,
     dress(B, G, sam) {
       sam.forEach((p, i) => {
         if (i % 4 !== 2) return;
@@ -589,8 +640,8 @@ export const newyear = [
     id: 'dragon', name: 'Dragon Dance', zh: '舞龙', env: 'lunar', style: 'ceramic',
     mel: DRAGON, per: 3, bar: 8, tr: 0, timbre: 'pluck', mute: '#c2304a', notes: ['#ffcf6b', '#ff8a4a'],
     slack: 6, shape: len => fitLen(dragonPath, len, 0.7, 8),
-    cam: { pitch: 0.82, yaw: 0, follow: 18, followPitch: 0.68, axis: true, spin: 0, zoom: 1.04 },
-    pad: 2.2,
+    cam: { pitch: 0.82, yaw: 0, follow: 18, followPitch: 0.68, axis: true, spin: 0, zoom: 1.12 },
+    pad: 4.6,
     dress(B, G, sam) {
       const head = sam[0];
       B.deco(B.mesh('ball', 0.58, 0.42, 0.52, '#ffcf6b', { p: [head.x, 0.32, head.z], extra: { emissive: '#ff8a3a', emissiveIntensity: 0.4 } }));
@@ -652,8 +703,8 @@ export const newyear = [
     id: 'liondance', name: 'Lion Drums', zh: '醒狮擂鼓', env: 'eve', style: 'ceramic',
     mel: LION, per: 3, bar: 8, tr: 0, timbre: 'marimba', mute: '#8f1a3a', notes: ['#ffcf6b', '#ff8a4a'],
     slack: 4, shape: len => fitLen(lionPath, len, 0.8, 8),
-    cam: { pitch: 0.9, yaw: 0, follow: 18, followPitch: 0.72, axis: true, spin: 0, zoom: 1.04 },
-    pad: 2.4,
+    cam: { pitch: 0.9, yaw: 0, follow: 18, followPitch: 0.72, axis: true, spin: 0, zoom: 1.14 },
+    pad: 3.2,
     dress(B, G, sam) {
       const head = sam[0], tailP = sam[sam.length - 1];
       lionHead(B, head);
@@ -675,8 +726,8 @@ export const newyear = [
     id: 'chunlian', name: 'Couplet Gate', zh: '春联迎门', env: 'lunar', style: 'ceramic',
     mel: CHUNLIAN, per: 3, bar: 8, tr: 0, timbre: 'sheng', mute: '#a01b2e', notes: ['#ffe9a8', '#ffd27a'],
     slack: 5, shape: len => fitLen(coupletPath, len, 6, 18),
-    cam: { pitch: 0.9, yaw: 0, follow: 14, followPitch: 0.72, radial: [0, 0], zoom: 0.88 },
-    pad: 3.0,
+    cam: { pitch: 0.9, yaw: 0, follow: 14, followPitch: 0.72, radial: [0, 0], zoom: 1.02 },
+    pad: 4.4,
     dress(B, G, sam, pts) {
       const b = pathBox(pts);
       coupletBanner(B, b.cx, b.z0 - 1.7, Math.min(8.4, b.w * 0.3));
@@ -758,18 +809,18 @@ export const newyear = [
   songNY({
     id: 'zhongjie', name: 'Lucky Knot', zh: '吉祥结', env: 'lunar', style: 'ceramic',
     mel: ZHONGJIE, per: 3, bar: 8, tr: 0, timbre: 'pipa', mute: '#a01b2e', notes: ['#ffe9a8', '#ffd27a'],
-    slack: 5, shape: len => fitLen(knotDiamond, len, 5, 16),
+    slack: 5, shape: len => fitLen(knotPanChang, len, 6, 16),
     cam: { pitch: 0.9, yaw: 0, follow: 14, followPitch: 0.72, radial: [0, 0], zoom: 0.88 },
-    pad: 3.2,
+    pad: 3.4,
     dress(B, G, sam, pts, lv) {
       const b = pathBox(pts);
-      knotLoop(B, b.cx, b.z0 - 1.55, 1.35, 1.05);
-      knotLoop(B, b.cx, b.z1 + 1.55, 1.35, 1.05);
-      knotLoop(B, b.x0 - 1.45, b.cz, 1.05, 1.35);
-      knotLoop(B, b.x1 + 1.45, b.cz, 1.05, 1.35);
+      knotLoop(B, b.cx, b.z0 - 1.7, 1.45, 1.12);
+      knotLoop(B, b.cx, b.z1 + 1.7, 1.45, 1.12);
+      knotLoop(B, b.x0 - 1.6, b.cz, 1.12, 1.45);
+      knotLoop(B, b.x1 + 1.6, b.cz, 1.12, 1.45);
       fuPlaque(B, 0, 0, PI / 4);
-      knotTassel(B, b.x1 + 0.35, b.cz);
-      lv.lamps.push(lanternMesh(B, b.x0 - 1.7, b.cz, 0.84, 0.5));
+      knotTassel(B, b.x1 + 0.45, b.cz);
+      lv.lamps.push(lanternMesh(B, b.x0 - 1.85, b.cz, 0.84, 0.5));
     },
     after(B, G, sam, lv) { pearlFinish(B, G, sam, lv, { tint: '#ffcf6b', reach: 1.72, density: 2.8 }); },
     hit(e, G) {
@@ -800,5 +851,54 @@ export const newyear = [
         G.fx.burst(e.x, 0.36, e.z, { n: 4, colors: ['#fff6de', '#ffe9a8', '#ffd27a'], speed: 1.3, up: 1.5, size: 0.08, life: 0.5, grav: 1.8 });
       }
     },
+  }),
+  songNY({
+    id: 'meihua', name: 'Plum Blossom', zh: '梅花迎春', env: 'lunar', style: 'ceramic',
+    mel: MEIHUA, per: 3, bar: 8, tr: 0, timbre: 'guzheng', mute: '#a01b2e', notes: ['#ffd0dc', '#ffe9a8'],
+    slack: 5, shape: len => fitLen(plumBlossom, len, 7, 16),
+    cam: { pitch: 0.9, yaw: 0, follow: 13, followPitch: 0.72, radial: [0, 0], zoom: 0.88 },
+    pad: 3.4,
+    dress(B, G, sam, pts, lv) {
+      const b = pathBox(pts);
+      plumFlower(B, 0, 0, 1.55);
+      for (let i = 0; i < 5; i++) {
+        const a = -PI / 2 + i / 5 * TAU;
+        plumFlower(B, b.cx + Math.cos(a) * (b.w * 0.28), b.cz + Math.sin(a) * (b.d * 0.28), 1.05);
+      }
+      lv.lamps.push(lanternMesh(B, b.x0 - 1.55, b.cz, 0.84, 0.5));
+      lv.lamps.push(lanternMesh(B, b.x1 + 1.55, b.cz, 0.84, 0.5));
+    },
+    after(B, G, sam, lv) { pearlFinish(B, G, sam, lv, { tint: '#ffd0dc' }); },
+    hit(e, G) {
+      if (e.note != null && e.order % 6 === 0) {
+        G.fx.burst(e.x, 0.38, e.z, { n: 5, colors: ['#ffd0dc', '#ffb7c8', '#ffe9a8'], speed: 1.5, up: 1.7, size: 0.08, life: 0.55, grav: 2.0 });
+      }
+      if (e.gong) { G.audio.one('gong', 0.26, 0.84, e.x, e.y, e.z); G.fx.firework(e.x, 4.0, e.z, 0.08); }
+    },
+    doneDelay: 3.4,
+  }),
+  songNY({
+    id: 'tanggua', name: 'Sugar Melon', zh: '糖瓜祭灶', env: 'eve', style: 'ceramic',
+    mel: TANGGUA, per: 3, bar: 8, tr: 0, timbre: 'dizi', mute: '#8f1a3a', notes: ['#ffe9a8', '#f0c27a'],
+    slack: 5, shape: len => fitLen(sugarMelon, len, 7, 16),
+    cam: { pitch: 0.9, yaw: 0, follow: 13, followPitch: 0.72, radial: [0, 0], zoom: 0.88 },
+    pad: 3.3,
+    dress(B, G, sam, pts, lv) {
+      const b = pathBox(pts);
+      candyMelon(B, 0, 0, 1.35, PI / 2);
+      candyMelon(B, b.cx - 1.6, b.cz - 1.3, 0.95, PI / 2);
+      candyMelon(B, b.cx + 1.5, b.cz + 1.2, 0.9, PI / 2);
+      coinMesh(B, b.cx, b.cz + 1.9, 0.9);
+      lv.lamps.push(lanternMesh(B, b.x0 - 1.55, b.cz, 0.84, 0.5));
+      lv.lamps.push(lanternMesh(B, b.x1 + 1.55, b.cz, 0.84, 0.5));
+    },
+    after(B, G, sam, lv) { pearlFinish(B, G, sam, lv, { tint: '#f0c27a' }); },
+    hit(e, G) {
+      if (e.note != null && e.order % 6 === 0) {
+        G.fx.burst(e.x, 0.36, e.z, { n: 4, colors: ['#ffe9a8', '#f0c27a', '#fff6de'], speed: 1.4, up: 1.6, size: 0.08, life: 0.5, grav: 1.9 });
+      }
+      if (e.gong) { G.audio.one('gong', 0.26, 0.84, e.x, e.y, e.z); G.fx.firework(e.x, 4.0, e.z, 0.08); }
+    },
+    doneDelay: 3.4,
   }),
 ];

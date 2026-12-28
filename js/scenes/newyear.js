@@ -121,6 +121,18 @@ const YQ_C = [[72, 1], [74, 1], [76, 2], [74, 1], [72, 1], [69, 2], [72, 2]];
 const YQ_D = [[67, 1], [64, 1], [62, 2], [64, 1], [62, 1], [60, 2], [60, 2]];
 const YASUIQIAN = { notes: [...YQ_A, ...YQ_B, ...YQ_C, ...YQ_A, ...YQ_D, ...YQ_B, [67, 1], [69, 1], [72, 2], [69, 2], [67, 2], [64, 2], [62, 2], [60, 4]], chords: [C, Gs, C, F, C, Gs, C, F, Gs, C, C] };
 
+const TRN_A = [[67, 2], [69, 1], [72, 1], [74, 2], [72, 2], [69, 2], [67, 2], [64, 4]];
+const TRN_B = [[64, 2], [67, 2], [69, 2], [67, 1], [64, 1], [62, 2], [64, 2], [67, 4]];
+const TRN_C = [[72, 2], [74, 2], [76, 2], [74, 2], [72, 2], [69, 2], [72, 4]];
+const TRN_D = [[69, 2], [67, 2], [64, 2], [62, 2], [64, 2], [62, 2], [60, 4]];
+const TANGREN = { notes: [...TRN_A, ...TRN_B, ...TRN_C, ...TRN_D, ...TRN_A, ...TRN_B, [67, 2], [64, 2], [62, 2], [64, 2], [62, 2], [60, 2], [60, 8]], chords: [C, C, F, C, Gs, C, F, Gs, C, C, F, C, Gs, C, C] };
+
+const ZW_A = [[60, 2], [64, 2], [67, 4], [69, 2], [67, 2], [64, 4]];
+const ZW_B = [[67, 2], [69, 2], [72, 4], [74, 2], [72, 2], [69, 4]];
+const ZW_C = [[72, 2], [69, 2], [67, 2], [69, 2], [72, 2], [74, 2], [76, 4]];
+const ZW_D = [[64, 2], [67, 2], [64, 2], [62, 2], [60, 4], [60, 4]];
+const ZAOWANG = { notes: [...ZW_A, ...ZW_B, ...ZW_C, ...ZW_D, ...ZW_A, ...ZW_B, [67, 2], [64, 2], [62, 2], [60, 2], [60, 8]], chords: [C, F, C, Gs, C, F, C, Gs, F, C, Gs, C, C, C] };
+
 function fitLen(make, len, lo, hi) {
   for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (P.length(make(mid)) < len) lo = mid; else hi = mid; }
   return make((lo + hi) / 2);
@@ -241,22 +253,22 @@ function coupletPath(a) {
 // Nested ingot spirals: wider at the two lobes, pinched at the waist.
 // Long axis stays on X so a yaw-0 portrait camera sees the ingot standing up the screen.
 function ingotSpiral(a) {
-  const rMax = a, rMin = Math.max(3.8, a * 0.36), gap = 2.72;
-  const turns = Math.max(2.0, (rMax - rMin) / gap), pts = [], n = Math.ceil(turns * 210);
+  const rMax = a, rMin = Math.max(3.55, a * 0.32), gap = 3.30;
+  const turns = Math.max(2.0, (rMax - rMin) / gap), pts = [], n = Math.ceil(turns * 230);
   for (let i = 0; i <= n; i++) {
-    const u = i / n, ang = PI / 2 + u * turns * TAU, r = rMin + (rMax - rMin) * u, lobe = 1 + 0.28 * Math.cos(2 * ang);
-    pts.push([Math.cos(ang) * r * 1.26 * lobe, Math.sin(ang) * r * 0.72 * lobe]);
+    const u = i / n, ang = PI / 2 + u * turns * TAU, r = rMin + (rMax - rMin) * u, lobe = 1 + 0.36 * Math.cos(2 * ang);
+    pts.push([Math.cos(ang) * r * 1.15 * lobe, Math.sin(ang) * r * 0.88 * lobe]);
   }
   return pts;
 }
 // Lucky-bag spiral: wide belly, cinched neck, long axis up the portrait screen.
 function luckyBag(a) {
-  const rMax = a, rMin = Math.max(3.45, a * 0.32), gap = 1.94;
+  const rMax = a, rMin = Math.max(3.45, a * 0.32), gap = 1.98;
   const turns = Math.max(2.2, (rMax - rMin) / gap), pts = [], n = Math.ceil(turns * 220);
   for (let i = 0; i <= n; i++) {
     const u = i / n, ang = -PI / 2 + u * turns * TAU, r = rMax + (rMin - rMax) * u;
     const zHat = Math.sin(ang), belly = 0.78 + 0.22 * (1 - zHat);
-    const neck = zHat > 0.12 ? 1 - 0.42 * ((zHat - 0.12) / 0.88) : 1;
+    const neck = zHat > 0.12 ? 1 - 0.32 * ((zHat - 0.12) / 0.88) : 1;
     pts.push([Math.cos(ang) * r * belly * neck, Math.sin(ang) * r * 1.22]);
   }
   // Flip so the cinched neck and bow sit at the top of a yaw-0 portrait view.
@@ -368,6 +380,33 @@ function luckyCoin(a) {
     const c = Math.cos(ang), s = Math.sin(ang), p = 0.55;
     const nx = Math.sign(c) * Math.pow(Math.abs(c), p), nz = Math.sign(s) * Math.pow(Math.abs(s), p);
     pts.push([nx * r * 1.02, nz * r * 1.02]);
+  }
+  return portrait(pts);
+}
+// Sugar figurine: fuller robe, milder neck, long axis up the portrait screen.
+function sugarFigure(a) {
+  const rMax = a, rMin = Math.max(3.5, a * 0.32), gap = 2.06;
+  const turns = Math.max(2.2, (rMax - rMin) / gap), pts = [], n = Math.ceil(turns * 240);
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, ang = -PI / 2 + u * turns * TAU, r = rMin + (rMax - rMin) * u;
+    const zHat = Math.sin(ang);
+    const body = 0.84 + 0.16 * (1 - zHat * zHat);
+    const head = zHat > 0.25 ? 1 - 0.10 * ((zHat - 0.25) / 0.75) : 1;
+    const feet = zHat < -0.62 ? 1 - 0.08 * ((-zHat - 0.62) / 0.38) : 1;
+    pts.push([Math.cos(ang) * r * body * head * feet, Math.sin(ang) * r * 1.30]);
+  }
+  return portrait(pts);
+}
+// Kitchen-god shrine: a rounded tablet with a peaked roof, long axis up the portrait screen.
+function kitchenShrine(a) {
+  const rMax = a, rMin = Math.max(3.5, a * 0.32), gap = 2.04;
+  const turns = Math.max(2.2, (rMax - rMin) / gap), pts = [], n = Math.ceil(turns * 240);
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, ang = -PI / 2 + u * turns * TAU, r = rMin + (rMax - rMin) * u;
+    const c = Math.cos(ang), s = Math.sin(ang), p = 0.64;
+    let nx = Math.sign(c) * Math.pow(Math.abs(c), p), nz = Math.sign(s) * Math.pow(Math.abs(s), p);
+    if (s > 0.22) nx *= 1 - 0.36 * ((s - 0.22) / 0.78);
+    pts.push([nx * r * 0.98, nz * r * 1.20]);
   }
   return portrait(pts);
 }
@@ -574,6 +613,62 @@ function coinHole(B, x, z) {
   B.deco(B.mesh('box', 0.12, 0.1, s, '#ffcf6b', { p: [x - s / 2, 0.1, z], metal: 0.5, rough: 0.3 }));
   B.deco(B.mesh('box', 0.12, 0.1, s, '#ffcf6b', { p: [x + s / 2, 0.1, z], metal: 0.5, rough: 0.3 }));
 }
+function sugarPerson(B, pts) {
+  const b = pathBox(pts);
+  // Portrait: smaller X is the top of the screen, where the sugar-figure head belongs.
+  const hx = b.x0 - 0.15, hz = b.cz;
+  B.deco(B.mesh('ball', 1.72, 0.55, 1.72, '#ffe9a8', { p: [hx, 0.42, hz], extra: { emissive: '#ffd27a', emissiveIntensity: 0.42 } }));
+  B.deco(B.mesh('ball', 0.22, 0.16, 0.22, '#1a0a10', { p: [hx - 0.15, 0.72, hz - 0.42] }));
+  B.deco(B.mesh('ball', 0.22, 0.16, 0.22, '#1a0a10', { p: [hx - 0.15, 0.72, hz + 0.42] }));
+  B.deco(B.mesh('ball', 0.55, 0.16, 0.28, '#d8334a', { p: [hx - 0.55, 0.58, hz], extra: { emissive: '#ff6a3a', emissiveIntensity: 0.32 } }));
+  B.deco(B.mesh('cyl', 0.62, 0.22, 0.62, '#d8334a', { p: [hx + 0.15, 0.78, hz], extra: { emissive: '#ff6a3a', emissiveIntensity: 0.3 } }));
+  B.deco(B.mesh('ball', 1.15, 0.18, 1.85, '#f0c27a', { p: [b.cx + 0.4, 0.16, b.cz], extra: { emissive: '#ffb347', emissiveIntensity: 0.22 } }));
+  B.deco(B.mesh('ball', 0.42, 0.14, 1.35, '#f0c27a', { p: [b.cx + 0.2, 0.16, b.cz - 2.15], extra: { emissive: '#ffb347', emissiveIntensity: 0.2 } }));
+  B.deco(B.mesh('ball', 0.42, 0.14, 1.35, '#f0c27a', { p: [b.cx + 0.2, 0.16, b.cz + 2.15], extra: { emissive: '#ffb347', emissiveIntensity: 0.2 } }));
+  B.deco(B.mesh('cyl', 0.09, 2.8, 0.09, '#c9a36a', { p: [b.x1 + 1.15, 0.12, b.cz], rot: [0, 0, PI / 2], metal: 0.18, rough: 0.46 }));
+}
+function shrinePlaque(B, x, z) {
+  const g = B.group(
+    B.mesh('box', 2.35, 0.12, 3.15, '#c2304a', { p: [0, 0.1, 0], extra: { emissive: '#ff6a3a', emissiveIntensity: 0.38 } }),
+    B.mesh('box', 2.55, 0.08, 0.16, '#ffcf6b', { p: [0, 0.16, -1.58], metal: 0.45, rough: 0.32 }),
+    B.mesh('box', 2.55, 0.08, 0.16, '#ffcf6b', { p: [0, 0.16, 1.58], metal: 0.45, rough: 0.32 }),
+    B.mesh('box', 0.16, 0.08, 3.15, '#ffcf6b', { p: [-1.18, 0.16, 0], metal: 0.45, rough: 0.32 }),
+    B.mesh('box', 0.16, 0.08, 3.15, '#ffcf6b', { p: [1.18, 0.16, 0], metal: 0.45, rough: 0.32 }),
+    B.mesh('box', 0.62, 0.1, 0.62, '#ffcf6b', { p: [0, 0.18, 0], rot: [0, PI / 4, 0], metal: 0.4, rough: 0.34 }),
+    B.mesh('box', 1.15, 0.1, 0.18, '#ffcf6b', { p: [-1.35, 0.14, -1.15], rot: [0, 0.55, 0], metal: 0.4, rough: 0.34 }),
+    B.mesh('box', 1.15, 0.1, 0.18, '#ffcf6b', { p: [-1.35, 0.14, 1.15], rot: [0, -0.55, 0], metal: 0.4, rough: 0.34 }),
+  );
+  g.position.set(x, 0, z); B.deco(g); return g;
+}
+function kitchenStove(B, x, z) {
+  B.deco(B.mesh('box', 2.9, 0.28, 1.9, '#8f1a2e', { p: [x, 0.16, z], extra: { emissive: '#ff6a3a', emissiveIntensity: 0.28 } }));
+  B.deco(B.mesh('box', 3.1, 0.08, 2.1, '#ffcf6b', { p: [x, 0.32, z], metal: 0.42, rough: 0.32 }));
+  B.deco(B.mesh('cyl', 0.48, 0.1, 0.48, '#3a2418', { p: [x, 0.38, z - 0.48] }));
+  B.deco(B.mesh('cyl', 0.48, 0.1, 0.48, '#3a2418', { p: [x, 0.38, z + 0.48] }));
+  B.deco(B.mesh('cyl', 0.28, 0.08, 0.28, '#ff8a4a', { p: [x, 0.44, z - 0.48], extra: { emissive: '#ff6a3a', emissiveIntensity: 0.7 } }));
+  B.deco(B.mesh('cyl', 0.28, 0.08, 0.28, '#ff8a4a', { p: [x, 0.44, z + 0.48], extra: { emissive: '#ff6a3a', emissiveIntensity: 0.7 } }));
+}
+function incenseSticks(B, x, z) {
+  B.deco(B.mesh('cyl', 0.34, 0.16, 0.34, '#c9a36a', { p: [x, 0.1, z], metal: 0.35, rough: 0.4 }));
+  for (let i = 0; i < 3; i++) {
+    B.deco(B.mesh('cyl', 0.035, 1.25, 0.035, '#d8b070', { p: [x, 0.72, z + (i - 1) * 0.14], metal: 0.12, rough: 0.5 }));
+    B.deco(B.mesh('ball', 0.07, 0.07, 0.07, '#ff8a4a', { p: [x, 1.38, z + (i - 1) * 0.14], extra: { emissive: '#ff6a3a', emissiveIntensity: 0.75 } }));
+  }
+}
+function ingotOutline(B, pts) {
+  const b = pathBox(pts), rx = b.w * 0.5 + 0.85, rz = b.d * 0.5 + 0.7, segs = 28;
+  const lobe = a => 1 + 0.10 * Math.cos(2 * a);
+  for (let i = 0; i < segs; i++) {
+    const a0 = i / segs * TAU, a1 = (i + 1) / segs * TAU;
+    const p0 = [b.cx + Math.cos(a0) * rx * lobe(a0), b.cz + Math.sin(a0) * rz * lobe(a0)];
+    const p1 = [b.cx + Math.cos(a1) * rx * lobe(a1), b.cz + Math.sin(a1) * rz * lobe(a1)];
+    const dx = p1[0] - p0[0], dz = p1[1] - p0[1], len = Math.hypot(dx, dz), h = Math.atan2(dz, dx);
+    B.deco(B.mesh('box', len * 0.92, 0.09, 0.13, i % 2 ? '#ffcf6b' : '#e2b34a', {
+      p: [(p0[0] + p1[0]) / 2, 0.1, (p0[1] + p1[1]) / 2], rot: [0, -h, 0], metal: 0.5, rough: 0.3,
+      extra: { emissive: '#ffb347', emissiveIntensity: 0.22 },
+    }));
+  }
+}
 function candyMelon(B, x, z, s = 1, ry = 0) {
   const g = B.group(
     B.mesh('ball', 0.78 * s, 0.42 * s, 0.52 * s, '#f0c27a', { p: [0, 0.32 * s, 0], extra: { emissive: '#ffb347', emissiveIntensity: 0.28 } }),
@@ -703,6 +798,8 @@ export const NEWYEAR_META = [
   { id: 'niangao', notes: NIANGAO.notes, chords: NIANGAO.chords },
   { id: 'tanghulu', notes: TANGHULU.notes, chords: TANGHULU.chords },
   { id: 'yasuiqian', notes: YASUIQIAN.notes, chords: YASUIQIAN.chords },
+  { id: 'tangren', notes: TANGREN.notes, chords: TANGREN.chords },
+  { id: 'zaowang', notes: ZAOWANG.notes, chords: ZAOWANG.chords },
 ];
 
 export const newyear = [
@@ -864,15 +961,16 @@ export const newyear = [
     id: 'yuanbao', name: 'Gold Ingots', zh: '金元宝', env: 'eve', style: 'ceramic',
     mel: YUANBAO, per: 3, bar: 8, tr: 0, timbre: 'bell', mute: '#8a6230', notes: ['#ffe27a', '#ffcf6b'],
     slack: 4, shape: len => fitLen(ingotSpiral, len, 7, 16),
-    cam: { pitch: 0.9, yaw: 0, follow: 14, followPitch: 0.72, radial: [0, 0], zoom: 0.88 },
-    pad: 3.2,
+    cam: { pitch: 0.9, yaw: 0, follow: 14, followPitch: 0.72, radial: [0, 0], zoom: 0.94 },
+    pad: 4.4,
     dress(B, G, sam, pts, lv) {
       const b = pathBox(pts);
-      ingotMesh(B, 0, 0, 1.5, PI / 2);
-      ingotMesh(B, b.x0 - 1.55, b.cz, 1.12, PI / 2);
-      ingotMesh(B, b.x1 + 1.55, b.cz, 1.12, PI / 2);
-      lv.lamps.push(lanternMesh(B, b.cx, b.z0 - 1.55, 0.82, 0.48));
-      lv.lamps.push(lanternMesh(B, b.cx, b.z1 + 1.55, 0.82, 0.48));
+      ingotOutline(B, pts);
+      ingotMesh(B, 0, 0, 1.55, PI / 2);
+      ingotMesh(B, b.x0 - 1.7, b.cz, 1.28, PI / 2);
+      ingotMesh(B, b.x1 + 1.7, b.cz, 1.28, PI / 2);
+      lv.lamps.push(lanternMesh(B, b.cx, b.z0 - 1.7, 0.82, 0.48));
+      lv.lamps.push(lanternMesh(B, b.cx, b.z1 + 1.7, 0.82, 0.48));
     },
     after(B, G, sam, lv) { pearlFinish(B, G, sam, lv, { tint: '#ffe27a' }); },
     hit(e, G) {
@@ -1126,6 +1224,54 @@ export const newyear = [
         G.fx.burst(e.x, 0.4, e.z, { n: 5, colors: ['#ffe27a', '#ffcf6b', '#fff3d0'], speed: 1.6, up: 1.8, size: 0.08, life: 0.55, grav: 2.2 });
         G.audio.note((e.note || 64) + 12, 'bell', 0.1, e.x, e.y, e.z);
       }
+      if (e.gong) { G.audio.one('gong', 0.26, 0.84, e.x, e.y, e.z); G.fx.firework(e.x, 4.0, e.z, 0.08); }
+    },
+    doneDelay: 3.4,
+  }),
+  songNY({
+    id: 'tangren', name: 'Sugar Figure', zh: '糖人', env: 'lunar', style: 'ceramic',
+    mel: TANGREN, per: 3, bar: 8, tr: 0, timbre: 'hulusi', mute: '#a01b2e', notes: ['#ffe9a8', '#f0c27a'],
+    slack: 5, shape: len => fitLen(sugarFigure, len, 7, 16),
+    cam: { pitch: 0.9, yaw: 0, follow: 13, followPitch: 0.72, radial: [0, 0], zoom: 0.84 },
+    pad: 3.6,
+    dress(B, G, sam, pts, lv) {
+      const b = pathBox(pts);
+      sugarPerson(B, pts);
+      coinMesh(B, b.cx - 1.6, b.cz, 0.95);
+      coinMesh(B, b.cx + 1.55, b.cz + 0.4, 0.88);
+      lv.lamps.push(lanternMesh(B, b.cx, b.z0 - 1.7, 0.84, 0.5));
+      lv.lamps.push(lanternMesh(B, b.cx, b.z1 + 1.7, 0.84, 0.5));
+    },
+    after(B, G, sam, lv) { pearlFinish(B, G, sam, lv, { tint: '#f0c27a' }); },
+    hit(e, G) {
+      if (e.note != null && e.order % 6 === 0) {
+        G.fx.burst(e.x, 0.38, e.z, { n: 5, colors: ['#ffe9a8', '#f0c27a', '#fff6de'], speed: 1.45, up: 1.65, size: 0.08, life: 0.52, grav: 1.9 });
+      }
+      if (e.gong) { G.audio.one('gong', 0.26, 0.84, e.x, e.y, e.z); G.fx.firework(e.x, 4.0, e.z, 0.08); }
+    },
+    doneDelay: 3.4,
+  }),
+  songNY({
+    id: 'zaowang', name: 'Kitchen God', zh: '灶王', env: 'eve', style: 'ceramic',
+    mel: ZAOWANG, per: 3, bar: 8, tr: 0, timbre: 'xun', mute: '#8f1a3a', notes: ['#ffe9a8', '#f3e0b0'],
+    slack: 5, shape: len => fitLen(kitchenShrine, len, 7, 16),
+    cam: { pitch: 0.9, yaw: 0, follow: 13, followPitch: 0.72, radial: [0, 0], zoom: 0.84 },
+    pad: 3.8,
+    dress(B, G, sam, pts, lv) {
+      const b = pathBox(pts);
+      shrinePlaque(B, b.x0 - 2.15, b.cz);
+      kitchenStove(B, b.x1 + 2.05, b.cz);
+      incenseSticks(B, b.cx, b.z0 - 1.85);
+      incenseSticks(B, b.cx, b.z1 + 1.85);
+      lv.lamps.push(lanternMesh(B, b.cx, b.z0 - 1.7, 0.84, 0.5));
+      lv.lamps.push(lanternMesh(B, b.cx, b.z1 + 1.7, 0.84, 0.5));
+    },
+    after(B, G, sam, lv) { pearlFinish(B, G, sam, lv, { tint: '#ffe27a' }); },
+    hit(e, G) {
+      if (e.note != null && e.order % 6 === 0) {
+        G.fx.burst(e.x, 0.46, e.z, { n: 4, colors: ['#fff6de', '#d8c4a0', '#ffe9a8'], speed: 0.9, up: 2.1, size: 0.1, life: 0.7, grav: 0.8 });
+      }
+      if (e.chord) G.audio.one('fengling', 0.1, 0.96, e.x, e.y, e.z);
       if (e.gong) { G.audio.one('gong', 0.26, 0.84, e.x, e.y, e.z); G.fx.firework(e.x, 4.0, e.z, 0.08); }
     },
     doneDelay: 3.4,

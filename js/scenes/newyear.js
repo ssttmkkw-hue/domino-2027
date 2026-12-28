@@ -109,6 +109,18 @@ const NG_C = [[72, 2], [69, 2], [67, 2], [69, 2], [72, 2], [74, 2], [76, 4]];
 const NG_D = [[64, 2], [67, 2], [64, 2], [62, 2], [60, 4], [60, 4]];
 const NIANGAO = { notes: [...NG_A, ...NG_B, ...NG_C, ...NG_A, ...NG_B, ...NG_D, [67, 2], [64, 2], [62, 2], [60, 2], [60, 8]], chords: [C, F, C, Gs, C, F, C, Gs, F, C, Gs, C, C, C] };
 
+const HL_A = [[64, 1], [67, 1], [69, 2], [72, 2], [69, 1], [67, 1], [64, 2], [67, 2]];
+const HL_B = [[67, 1], [69, 1], [72, 2], [74, 2], [72, 1], [69, 1], [67, 2], [64, 2]];
+const HL_C = [[72, 2], [69, 2], [67, 2], [69, 2], [72, 2], [74, 2], [76, 4]];
+const HL_D = [[64, 2], [62, 2], [64, 2], [67, 2], [64, 2], [62, 2], [60, 4]];
+const TANGHULU = { notes: [...HL_A, ...HL_B, ...HL_C, ...HL_D, ...HL_A, ...HL_B, [67, 2], [64, 2], [62, 2], [64, 2], [62, 2], [60, 2], [60, 8]], chords: [C, C, Gs, C, F, C, Gs, C, F, Gs, C, C, F, C, C] };
+
+const YQ_A = [[72, 1], [72, 1], [69, 2], [67, 1], [69, 1], [72, 2], [67, 2]];
+const YQ_B = [[64, 1], [67, 1], [69, 2], [67, 1], [64, 1], [62, 2], [64, 2]];
+const YQ_C = [[72, 1], [74, 1], [76, 2], [74, 1], [72, 1], [69, 2], [72, 2]];
+const YQ_D = [[67, 1], [64, 1], [62, 2], [64, 1], [62, 1], [60, 2], [60, 2]];
+const YASUIQIAN = { notes: [...YQ_A, ...YQ_B, ...YQ_C, ...YQ_A, ...YQ_D, ...YQ_B, [67, 1], [69, 1], [72, 2], [69, 2], [67, 2], [64, 2], [62, 2], [60, 4]], chords: [C, Gs, C, F, C, Gs, C, F, Gs, C, C] };
+
 function fitLen(make, len, lo, hi) {
   for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (P.length(make(mid)) < len) lo = mid; else hi = mid; }
   return make((lo + hi) / 2);
@@ -172,14 +184,16 @@ function pathBox(pts) {
   for (const [x, z] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
   return { x0, x1, z0, z1, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0 };
 }
-// Hanging firecracker string: amplitude scales with length so the fuse stays wide on a portrait screen.
-function crackerString(s) {
-  const L = 16 * s, amp = 2.8 * s, pts = [], n = 280;
+// Coiled firecracker fuse: winds inward so a portrait overview can hold the whole string.
+function coiledCracker(a) {
+  const rMax = a, rMin = Math.max(3.45, a * 0.31), gap = 2.02;
+  const turns = Math.max(2.15, (rMax - rMin) / gap), pts = [], n = Math.ceil(turns * 240);
   for (let i = 0; i <= n; i++) {
-    const u = i / n;
-    pts.push([-L / 2 + L * u, Math.sin(u * PI * 5) * amp]);
+    const u = i / n, ang = -PI / 2 + u * turns * TAU, r = rMax + (rMin - rMax) * u;
+    const fuse = 1 + 0.04 * Math.sin(4 * ang);
+    pts.push([Math.cos(ang) * r * fuse, Math.sin(ang) * r * 1.18]);
   }
-  return pts;
+  return portrait(pts);
 }
 // Coiled dragon: opens outward so the pearl finish can leave from the tail.
 function coiledDragon(a) {
@@ -193,14 +207,16 @@ function coiledDragon(a) {
   }
   return portrait(pts);
 }
-// Lion dance: bouncing hops along the portrait axis, with a wider sway than a thin fuse.
-function lionPath(s) {
-  const L = 14.2 * s, pts = [], n = 280;
+// Coiled lion: opens outward with gentle hops so the pearl finish can leave from the tail.
+function coiledLion(a) {
+  const rMax = a, rMin = Math.max(3.6, a * 0.32), gap = 2.10;
+  const turns = Math.max(2.15, (rMax - rMin) / gap), pts = [], n = Math.ceil(turns * 240);
   for (let i = 0; i <= n; i++) {
-    const u = i / n;
-    pts.push([-L / 2 + L * u, Math.sin(u * PI * 4) * 3.55 * s]);
+    const u = i / n, ang = -PI / 2 + u * turns * TAU, r = rMin + (rMax - rMin) * u;
+    const hop = 1 + 0.08 * Math.sin(5 * ang);
+    pts.push([Math.cos(ang) * r * hop, Math.sin(ang) * r * 1.18]);
   }
-  return pts;
+  return portrait(pts);
 }
 // Concentric rings: stay on each circle, then ease inward. Turns follow rMax so the inner ring never overlaps.
 function gongRings(rMax, { gap = 1.78, rMin = 3.55 } = {}) {
@@ -328,6 +344,30 @@ function nianGaoStack(a) {
     const c = Math.cos(ang), s = Math.sin(ang), p = 0.62;
     const nx = Math.sign(c) * Math.pow(Math.abs(c), p), nz = Math.sign(s) * Math.pow(Math.abs(s), p);
     pts.push([nx * r * 0.92, nz * r * 1.18]);
+  }
+  return portrait(pts);
+}
+// Tanghulu skewer: a tall berry spiral, pinched along the stick, opening outward for the pearl finish.
+function tanghuluStick(a) {
+  const rMax = a, rMin = Math.max(3.45, a * 0.32), gap = 2.06;
+  const turns = Math.max(2.2, (rMax - rMin) / gap), pts = [], n = Math.ceil(turns * 250);
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, ang = -PI / 2 + u * turns * TAU, r = rMin + (rMax - rMin) * u;
+    const berry = 1 + 0.08 * Math.cos(5 * ang);
+    const zHat = Math.sin(ang), stick = 0.80 + 0.20 * (1 - zHat * zHat);
+    pts.push([Math.cos(ang) * r * berry * stick, Math.sin(ang) * r * 1.30]);
+  }
+  return portrait(pts);
+}
+// Lucky coin: a rounded square after the portrait turn, like a cash coin with a square court.
+function luckyCoin(a) {
+  const rMax = a, rMin = Math.max(3.55, a * 0.33), gap = 2.00;
+  const turns = Math.max(2.2, (rMax - rMin) / gap), pts = [], n = Math.ceil(turns * 240);
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, ang = -PI / 2 + u * turns * TAU, r = rMin + (rMax - rMin) * u;
+    const c = Math.cos(ang), s = Math.sin(ang), p = 0.55;
+    const nx = Math.sign(c) * Math.pow(Math.abs(c), p), nz = Math.sign(s) * Math.pow(Math.abs(s), p);
+    pts.push([nx * r * 1.02, nz * r * 1.02]);
   }
   return portrait(pts);
 }
@@ -512,6 +552,28 @@ function nianGaoCake(B, x, z, s = 1) {
   B.deco(B.mesh('cyl', 0.68 * s, 0.18 * s, 0.68 * s, '#fff6de', { p: [x, 0.56 * s, z], extra: { emissive: '#ffe9a8', emissiveIntensity: 0.22 } }));
   B.deco(B.mesh('cyl', 0.22 * s, 0.08 * s, 0.22 * s, '#d8334a', { p: [x, 0.7 * s, z], extra: { emissive: '#ff6a3a', emissiveIntensity: 0.28 } }));
 }
+function hawthorn(B, x, z, s = 1) {
+  B.deco(B.mesh('ball', 0.48 * s, 0.44 * s, 0.48 * s, '#d8334a', { p: [x, 0.4 * s, z], extra: { emissive: '#ff6a3a', emissiveIntensity: 0.38 } }));
+  B.deco(B.mesh('ball', 0.14 * s, 0.1 * s, 0.14 * s, '#ffe9a8', { p: [x + 0.14 * s, 0.68 * s, z], extra: { emissive: '#ffd27a', emissiveIntensity: 0.3 } }));
+}
+function hongbao(B, x, z, ry = 0) {
+  const g = B.group(
+    B.mesh('box', 1.55, 0.1, 2.15, '#e23a4a', { p: [0, 0.08, 0], extra: { emissive: '#ff6a3a', emissiveIntensity: 0.4 } }),
+    B.mesh('box', 1.68, 0.08, 0.12, '#ffcf6b', { p: [0, 0.12, -1.08], metal: 0.45, rough: 0.32 }),
+    B.mesh('box', 1.68, 0.08, 0.12, '#ffcf6b', { p: [0, 0.12, 1.08], metal: 0.45, rough: 0.32 }),
+    B.mesh('box', 0.12, 0.08, 2.15, '#ffcf6b', { p: [-0.78, 0.12, 0], metal: 0.45, rough: 0.32 }),
+    B.mesh('box', 0.12, 0.08, 2.15, '#ffcf6b', { p: [0.78, 0.12, 0], metal: 0.45, rough: 0.32 }),
+    B.mesh('cyl', 0.32, 0.08, 0.32, '#ffcf6b', { p: [0, 0.14, 0], metal: 0.55, rough: 0.3, extra: { emissive: '#ffb347', emissiveIntensity: 0.42 } }),
+  );
+  g.position.set(x, 0, z); g.rotation.y = ry; B.deco(g); return g;
+}
+function coinHole(B, x, z) {
+  const s = 1.55;
+  B.deco(B.mesh('box', s, 0.1, 0.12, '#ffcf6b', { p: [x, 0.1, z - s / 2], metal: 0.5, rough: 0.3 }));
+  B.deco(B.mesh('box', s, 0.1, 0.12, '#ffcf6b', { p: [x, 0.1, z + s / 2], metal: 0.5, rough: 0.3 }));
+  B.deco(B.mesh('box', 0.12, 0.1, s, '#ffcf6b', { p: [x - s / 2, 0.1, z], metal: 0.5, rough: 0.3 }));
+  B.deco(B.mesh('box', 0.12, 0.1, s, '#ffcf6b', { p: [x + s / 2, 0.1, z], metal: 0.5, rough: 0.3 }));
+}
 function candyMelon(B, x, z, s = 1, ry = 0) {
   const g = B.group(
     B.mesh('ball', 0.78 * s, 0.42 * s, 0.52 * s, '#f0c27a', { p: [0, 0.32 * s, 0], extra: { emissive: '#ffb347', emissiveIntensity: 0.28 } }),
@@ -639,6 +701,8 @@ export const NEWYEAR_META = [
   { id: 'tanggua', notes: TANGGUA.notes, chords: TANGGUA.chords },
   { id: 'huadeng', notes: HUADENG.notes, chords: HUADENG.chords },
   { id: 'niangao', notes: NIANGAO.notes, chords: NIANGAO.chords },
+  { id: 'tanghulu', notes: TANGHULU.notes, chords: TANGHULU.chords },
+  { id: 'yasuiqian', notes: YASUIQIAN.notes, chords: YASUIQIAN.chords },
 ];
 
 export const newyear = [
@@ -670,9 +734,9 @@ export const newyear = [
   songNY({
     id: 'cracker', name: 'Firecrackers', zh: '鞭炮串', env: 'eve', style: 'ceramic',
     mel: CRACK, per: 3, bar: 8, tr: 0, timbre: 'marimba', mute: '#8f1a3a', notes: ['#ff6b4a', '#ffd27a'],
-    slack: 3, shape: len => fitLen(crackerString, len, 0.8, 8),
-    cam: { pitch: 0.94, yaw: 0, follow: 18, followPitch: 0.76, axis: true, spin: 0, zoom: 1.16 },
-    pad: 3.0,
+    slack: 3, shape: len => fitLen(coiledCracker, len, 6, 16),
+    cam: { pitch: 0.92, yaw: 0, follow: 14, followPitch: 0.72, radial: [0, 0], zoom: 0.9 },
+    pad: 3.2,
     dress(B, G, sam) {
       sam.forEach((p, i) => {
         if (i % 4 !== 2) return;
@@ -755,9 +819,9 @@ export const newyear = [
   songNY({
     id: 'liondance', name: 'Lion Drums', zh: '醒狮擂鼓', env: 'eve', style: 'ceramic',
     mel: LION, per: 3, bar: 8, tr: 0, timbre: 'marimba', mute: '#8f1a3a', notes: ['#ffcf6b', '#ff8a4a'],
-    slack: 4, shape: len => fitLen(lionPath, len, 0.8, 8),
-    cam: { pitch: 0.9, yaw: 0, follow: 16, followPitch: 0.72, axis: true, spin: 0, zoom: 1.08 },
-    pad: 3.2,
+    slack: 4, shape: len => fitLen(coiledLion, len, 6, 16),
+    cam: { pitch: 0.9, yaw: 0, follow: 13, followPitch: 0.72, radial: [0, 0], zoom: 0.88 },
+    pad: 3.4,
     dress(B, G, sam) {
       const head = sam[0], tailP = sam[sam.length - 1];
       lionHead(B, head);
@@ -1000,6 +1064,67 @@ export const newyear = [
     hit(e, G) {
       if (e.note != null && e.order % 6 === 0) {
         G.fx.burst(e.x, 0.42, e.z, { n: 4, colors: ['#fff6de', '#ffe9a8', '#f3e0b0'], speed: 1.2, up: 1.9, size: 0.09, life: 0.6, grav: 1.4 });
+      }
+      if (e.gong) { G.audio.one('gong', 0.26, 0.84, e.x, e.y, e.z); G.fx.firework(e.x, 4.0, e.z, 0.08); }
+    },
+    doneDelay: 3.4,
+  }),
+  songNY({
+    id: 'tanghulu', name: 'Candied Hawthorn', zh: '糖葫芦', env: 'lunar', style: 'ceramic',
+    mel: TANGHULU, per: 3, bar: 8, tr: 0, timbre: 'suona', mute: '#a01b2e', notes: ['#ff8a4a', '#ffd27a'],
+    slack: 5, shape: len => fitLen(tanghuluStick, len, 7, 16),
+    cam: { pitch: 0.9, yaw: 0, follow: 13, followPitch: 0.72, radial: [0, 0], zoom: 0.88 },
+    pad: 3.4,
+    dress(B, G, sam, pts, lv) {
+      const b = pathBox(pts);
+      B.deco(B.mesh('cyl', 0.09, 3.4, 0.09, '#c9a36a', { p: [b.cx, 1.7, b.cz], metal: 0.2, rough: 0.45 }));
+      hawthorn(B, b.cx, b.cz, 1.7);
+      hawthorn(B, b.cx, b.cz - 1.15, 1.28);
+      hawthorn(B, b.cx, b.cz + 1.15, 1.22);
+      hawthorn(B, b.cx, b.cz - 2.2, 1.05);
+      hawthorn(B, b.cx, b.cz + 2.15, 1.0);
+      hawthorn(B, b.cx - 1.7, b.cz, 0.92);
+      hawthorn(B, b.cx + 1.65, b.cz, 0.88);
+      sam.forEach((p, i) => {
+        if (i % 10 !== 4) return;
+        const nx = Math.cos(p.h + PI / 2), nz = Math.sin(p.h + PI / 2), side = (i % 20 < 10 ? 1 : -1) * 0.82;
+        hawthorn(B, p.x + nx * side, p.z + nz * side, 0.62);
+      });
+      lv.lamps.push(lanternMesh(B, b.x0 - 1.55, b.cz, 0.84, 0.5));
+      lv.lamps.push(lanternMesh(B, b.x1 + 1.55, b.cz, 0.84, 0.5));
+    },
+    after(B, G, sam, lv) { pearlFinish(B, G, sam, lv, { tint: '#ff8a4a' }); },
+    hit(e, G) {
+      if (e.note != null && e.order % 6 === 0) {
+        G.fx.burst(e.x, 0.38, e.z, { n: 5, colors: ['#ff8a4a', '#d8334a', '#ffe9a8'], speed: 1.5, up: 1.7, size: 0.08, life: 0.55, grav: 2.0 });
+      }
+      if (e.gong) { G.audio.one('gong', 0.26, 0.84, e.x, e.y, e.z); G.fx.firework(e.x, 4.0, e.z, 0.08); }
+    },
+    doneDelay: 3.4,
+  }),
+  songNY({
+    id: 'yasuiqian', name: 'Lucky Money', zh: '压岁钱', env: 'eve', style: 'ceramic',
+    mel: YASUIQIAN, per: 3, bar: 8, tr: 0, timbre: 'harp', mute: '#8a6230', notes: ['#ffe27a', '#ffcf6b'],
+    slack: 4, shape: len => fitLen(luckyCoin, len, 7, 16),
+    cam: { pitch: 0.9, yaw: 0, follow: 13, followPitch: 0.72, radial: [0, 0], zoom: 0.88 },
+    pad: 3.3,
+    dress(B, G, sam, pts, lv) {
+      const b = pathBox(pts);
+      coinHole(B, 0, 0);
+      coinMesh(B, 0, 0, 1.7);
+      coinMesh(B, b.cx - 1.7, b.cz - 1.25, 1.2);
+      coinMesh(B, b.cx + 1.6, b.cz + 1.15, 1.12);
+      coinMesh(B, b.cx + 0.15, b.cz + 1.95, 1.02);
+      hongbao(B, b.x0 - 2.15, b.cz, 0);
+      hongbao(B, b.x1 + 2.15, b.cz, 0);
+      lv.lamps.push(lanternMesh(B, b.cx, b.z0 - 1.55, 0.84, 0.5));
+      lv.lamps.push(lanternMesh(B, b.cx, b.z1 + 1.55, 0.84, 0.5));
+    },
+    after(B, G, sam, lv) { pearlFinish(B, G, sam, lv, { tint: '#ffe27a' }); },
+    hit(e, G) {
+      if (e.note != null && e.order % 6 === 0) {
+        G.fx.burst(e.x, 0.4, e.z, { n: 5, colors: ['#ffe27a', '#ffcf6b', '#fff3d0'], speed: 1.6, up: 1.8, size: 0.08, life: 0.55, grav: 2.2 });
+        G.audio.note((e.note || 64) + 12, 'bell', 0.1, e.x, e.y, e.z);
       }
       if (e.gong) { G.audio.one('gong', 0.26, 0.84, e.x, e.y, e.z); G.fx.firework(e.x, 4.0, e.z, 0.08); }
     },

@@ -471,7 +471,7 @@ export const CATS = [
 const ORDER = {
   classic: ['wood', 'rainbow', 'galaxy', 'lotus', 'cherry'],
   music: ['xinnian', 'crystal', 'jingle', 'joy', 'jasmine', 'twinkle', 'tigers', 'callresponse'],
-  newyear: ['gongxi', 'bainian', 'cracker', 'dragon', 'luogu', 'chimes', 'papercut', 'liondance', 'chunlian', 'yuanbao', 'fudai', 'nianyu', 'zhongjie', 'tangyuan', 'meihua', 'tanggua'],
+  newyear: ['gongxi', 'bainian', 'cracker', 'dragon', 'luogu', 'chimes', 'papercut', 'liondance', 'chunlian', 'yuanbao', 'fudai', 'nianyu', 'zhongjie', 'tangyuan', 'meihua', 'tanggua', 'huadeng', 'niangao'],
   machine: ['machine', 'giant', 'gallery', 'planet', 'fireworks'],
   picture: ['reveal', 'fu', 'window', 'citylights', 'paint', 'hello'],
 };

@@ -97,6 +97,18 @@ const TG_C = [[72, 2], [74, 2], [72, 2], [69, 2], [67, 2], [69, 2], [72, 4]];
 const TG_D = [[64, 2], [67, 2], [64, 2], [62, 2], [60, 4], [60, 4]];
 const TANGGUA = { notes: [...TG_A, ...TG_B, ...TG_C, ...TG_A, ...TG_B, ...TG_D, [67, 2], [64, 2], [62, 2], [60, 2], [60, 8]], chords: [C, F, C, Gs, C, F, C, Gs, F, C, Gs, C, C, C] };
 
+const HD_A = [[67, 2], [72, 2], [74, 2], [72, 2], [69, 2], [67, 2], [72, 4]];
+const HD_B = [[69, 2], [72, 2], [76, 2], [74, 2], [72, 2], [69, 2], [67, 4]];
+const HD_C = [[72, 2], [74, 2], [76, 2], [74, 2], [72, 2], [69, 2], [72, 4]];
+const HD_D = [[64, 2], [67, 2], [69, 2], [67, 2], [64, 2], [62, 2], [60, 4]];
+const HUADENG = { notes: [...HD_A, ...HD_B, ...HD_C, ...HD_D, ...HD_A, ...HD_B, [67, 2], [64, 2], [62, 2], [64, 2], [62, 2], [60, 2], [60, 8]], chords: [C, C, F, C, Gs, C, F, Gs, C, C, F, C, Gs, C, C] };
+
+const NG_A = [[60, 2], [62, 2], [64, 2], [67, 2], [69, 4], [67, 4]];
+const NG_B = [[64, 2], [67, 2], [69, 2], [72, 2], [74, 4], [72, 4]];
+const NG_C = [[72, 2], [69, 2], [67, 2], [69, 2], [72, 2], [74, 2], [76, 4]];
+const NG_D = [[64, 2], [67, 2], [64, 2], [62, 2], [60, 4], [60, 4]];
+const NIANGAO = { notes: [...NG_A, ...NG_B, ...NG_C, ...NG_A, ...NG_B, ...NG_D, [67, 2], [64, 2], [62, 2], [60, 2], [60, 8]], chords: [C, F, C, Gs, C, F, C, Gs, F, C, Gs, C, C, C] };
+
 function fitLen(make, len, lo, hi) {
   for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (P.length(make(mid)) < len) lo = mid; else hi = mid; }
   return make((lo + hi) / 2);
@@ -160,35 +172,33 @@ function pathBox(pts) {
   for (const [x, z] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
   return { x0, x1, z0, z1, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0 };
 }
-// Hanging firecracker string: a tall sine wave that reads as a fuse on a portrait screen.
+// Hanging firecracker string: amplitude scales with length so the fuse stays wide on a portrait screen.
 function crackerString(s) {
-  const L = 16 * s, amp = 6.8, pts = [], n = 280;
+  const L = 16 * s, amp = 2.8 * s, pts = [], n = 280;
   for (let i = 0; i <= n; i++) {
     const u = i / n;
-    pts.push([-L / 2 + L * u, Math.sin(u * PI * 6) * amp]);
+    pts.push([-L / 2 + L * u, Math.sin(u * PI * 5) * amp]);
   }
   return pts;
 }
-// Dragon dance: a long S-curve. The head is a wide hook, not a tight loop.
-function dragonPath(s) {
-  const L = 16.4 * s, amp = 4.05 * s, pts = [], n = 240;
+// Coiled dragon: opens outward so the pearl finish can leave from the tail.
+function coiledDragon(a) {
+  const rMax = a, rMin = Math.max(3.45, a * 0.30), gap = 1.98;
+  const turns = Math.max(2.25, (rMax - rMin) / gap), pts = [], n = Math.ceil(turns * 240);
   for (let i = 0; i <= n; i++) {
-    const u = i / n, x = -L / 2 + L * u, z = Math.sin(u * PI * 5.2) * amp * (0.55 + 0.45 * Math.sin(u * PI));
-    pts.push([x, z]);
+    const u = i / n, ang = -PI / 2 + u * turns * TAU, r = rMin + (rMax - rMin) * u;
+    const wave = 1 + 0.07 * Math.sin(3 * ang);
+    const zHat = Math.sin(ang), body = 0.78 + 0.22 * (1 - zHat * zHat);
+    pts.push([Math.cos(ang) * r * wave * body, Math.sin(ang) * r * 1.24]);
   }
-  const last = pts[pts.length - 1], prev = pts[pts.length - 2];
-  const h = Math.atan2(last[1] - prev[1], last[0] - prev[0]), r = 3.4 * s;
-  const cx = last[0] + Math.cos(h + PI / 2) * r, cz = last[1] + Math.sin(h + PI / 2) * r;
-  const hook = P.arc(cx, cz, r, h - PI / 2, h - PI / 2 + 1.15), end = hook[hook.length - 1], pre = hook[hook.length - 2];
-  const hh = Math.atan2(end[1] - pre[1], end[0] - pre[0]);
-  return P.concat(pts, hook, [[end[0] + Math.cos(hh) * 3.2, end[1] + Math.sin(hh) * 3.2]]);
+  return portrait(pts);
 }
-// Lion dance: bouncing hops along the portrait axis.
+// Lion dance: bouncing hops along the portrait axis, with a wider sway than a thin fuse.
 function lionPath(s) {
-  const L = 15.5 * s, pts = [], n = 280;
+  const L = 14.2 * s, pts = [], n = 280;
   for (let i = 0; i <= n; i++) {
     const u = i / n;
-    pts.push([-L / 2 + L * u, Math.sin(u * PI * 5) * 2.85 * s]);
+    pts.push([-L / 2 + L * u, Math.sin(u * PI * 4) * 3.55 * s]);
   }
   return pts;
 }
@@ -295,6 +305,29 @@ function sugarMelon(a) {
     const belly = 0.72 + 0.28 * (1 - zHat * zHat);
     const tip = Math.abs(zHat) > 0.55 ? 1 - 0.16 * ((Math.abs(zHat) - 0.55) / 0.45) : 1;
     pts.push([Math.cos(ang) * r * belly * tip, Math.sin(ang) * r * 1.26]);
+  }
+  return portrait(pts);
+}
+// Lantern-fair spiral: a round court with a light six-fold lantern swell.
+function lanternFair(a) {
+  const rMax = a, rMin = Math.max(3.5, a * 0.32), gap = 2.02;
+  const turns = Math.max(2.2, (rMax - rMin) / gap), pts = [], n = Math.ceil(turns * 230);
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, ang = -PI / 2 + u * turns * TAU, r = rMin + (rMax - rMin) * u;
+    const hex = 1 + 0.08 * Math.cos(6 * ang);
+    pts.push([Math.cos(ang) * r * hex, Math.sin(ang) * r * hex * 1.12]);
+  }
+  return portrait(pts);
+}
+// Nian gao: a rounded-square stack, taller than wide after the portrait turn.
+function nianGaoStack(a) {
+  const rMax = a, rMin = Math.max(3.4, a * 0.31), gap = 1.96;
+  const turns = Math.max(2.2, (rMax - rMin) / gap), pts = [], n = Math.ceil(turns * 240);
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, ang = -PI / 2 + u * turns * TAU, r = rMin + (rMax - rMin) * u;
+    const c = Math.cos(ang), s = Math.sin(ang), p = 0.62;
+    const nx = Math.sign(c) * Math.pow(Math.abs(c), p), nz = Math.sign(s) * Math.pow(Math.abs(s), p);
+    pts.push([nx * r * 0.92, nz * r * 1.18]);
   }
   return portrait(pts);
 }
@@ -464,6 +497,21 @@ function plumFlower(B, x, z, s = 1) {
   }
   B.deco(B.mesh('ball', 0.12 * s, 0.08 * s, 0.12 * s, '#ffcf6b', { p: [x, 0.2 * s, z], metal: 0.3, rough: 0.35 }));
 }
+function lanternTower(B, x, z) {
+  const tiers = [[0.72, 0.42, 0.55], [0.58, 0.38, 1.12], [0.44, 0.34, 1.64]];
+  B.deco(B.mesh('cyl', 0.08, 2.15, 0.08, '#6b2a1c', { p: [x, 1.15, z] }));
+  for (const [r, h, y] of tiers) {
+    B.deco(B.mesh('cyl', r, h, r, '#d8334a', { p: [x, y, z], extra: { emissive: '#ff6a3a', emissiveIntensity: 0.55 } }));
+    B.deco(B.mesh('cyl', r * 0.78, 0.08, r * 0.78, '#ffcf6b', { p: [x, y + h * 0.52, z], metal: 0.45, rough: 0.32 }));
+  }
+  B.deco(B.mesh('cyl', 0.05, 0.42, 0.05, '#ffcf6b', { p: [x, 2.05, z], metal: 0.4, rough: 0.34 }));
+}
+function nianGaoCake(B, x, z, s = 1) {
+  B.deco(B.mesh('cyl', 1.15 * s, 0.22 * s, 1.15 * s, '#f3e0b0', { p: [x, 0.14 * s, z], extra: { emissive: '#ffe9a8', emissiveIntensity: 0.18 } }));
+  B.deco(B.mesh('cyl', 0.92 * s, 0.2 * s, 0.92 * s, '#ffe9a8', { p: [x, 0.36 * s, z], extra: { emissive: '#ffd27a', emissiveIntensity: 0.2 } }));
+  B.deco(B.mesh('cyl', 0.68 * s, 0.18 * s, 0.68 * s, '#fff6de', { p: [x, 0.56 * s, z], extra: { emissive: '#ffe9a8', emissiveIntensity: 0.22 } }));
+  B.deco(B.mesh('cyl', 0.22 * s, 0.08 * s, 0.22 * s, '#d8334a', { p: [x, 0.7 * s, z], extra: { emissive: '#ff6a3a', emissiveIntensity: 0.28 } }));
+}
 function candyMelon(B, x, z, s = 1, ry = 0) {
   const g = B.group(
     B.mesh('ball', 0.78 * s, 0.42 * s, 0.52 * s, '#f0c27a', { p: [0, 0.32 * s, 0], extra: { emissive: '#ffb347', emissiveIntensity: 0.28 } }),
@@ -589,6 +637,8 @@ export const NEWYEAR_META = [
   { id: 'tangyuan', notes: TANGYUAN.notes, chords: TANGYUAN.chords },
   { id: 'meihua', notes: MEIHUA.notes, chords: MEIHUA.chords },
   { id: 'tanggua', notes: TANGGUA.notes, chords: TANGGUA.chords },
+  { id: 'huadeng', notes: HUADENG.notes, chords: HUADENG.chords },
+  { id: 'niangao', notes: NIANGAO.notes, chords: NIANGAO.chords },
 ];
 
 export const newyear = [
@@ -639,17 +689,20 @@ export const newyear = [
   songNY({
     id: 'dragon', name: 'Dragon Dance', zh: '舞龙', env: 'lunar', style: 'ceramic',
     mel: DRAGON, per: 3, bar: 8, tr: 0, timbre: 'pluck', mute: '#c2304a', notes: ['#ffcf6b', '#ff8a4a'],
-    slack: 6, shape: len => fitLen(dragonPath, len, 0.7, 8),
-    cam: { pitch: 0.82, yaw: 0, follow: 18, followPitch: 0.68, axis: true, spin: 0, zoom: 1.12 },
-    pad: 4.6,
+    slack: 5, shape: len => fitLen(coiledDragon, len, 7, 16),
+    cam: { pitch: 0.9, yaw: 0, follow: 13, followPitch: 0.72, radial: [0, 0], zoom: 0.88 },
+    pad: 3.5,
     dress(B, G, sam) {
-      const head = sam[0];
-      B.deco(B.mesh('ball', 0.58, 0.42, 0.52, '#ffcf6b', { p: [head.x, 0.32, head.z], extra: { emissive: '#ff8a3a', emissiveIntensity: 0.4 } }));
-      B.deco(B.mesh('ball', 0.16, 0.22, 0.1, '#d8334a', { p: [head.x - Math.sin(head.h) * 0.38, 0.5, head.z + Math.cos(head.h) * 0.38] }));
-      B.deco(B.mesh('ball', 0.16, 0.22, 0.1, '#d8334a', { p: [head.x + Math.sin(head.h) * 0.38, 0.5, head.z - Math.cos(head.h) * 0.38] }));
+      const head = sam[0], tailP = sam[sam.length - 1];
+      B.deco(B.mesh('ball', 0.72, 0.5, 0.64, '#ffcf6b', { p: [head.x, 0.36, head.z], extra: { emissive: '#ff8a3a', emissiveIntensity: 0.45 } }));
+      B.deco(B.mesh('ball', 0.18, 0.26, 0.12, '#d8334a', { p: [head.x - Math.sin(head.h) * 0.44, 0.56, head.z + Math.cos(head.h) * 0.44] }));
+      B.deco(B.mesh('ball', 0.18, 0.26, 0.12, '#d8334a', { p: [head.x + Math.sin(head.h) * 0.44, 0.56, head.z - Math.cos(head.h) * 0.44] }));
+      B.deco(B.mesh('ball', 0.12, 0.12, 0.12, '#1a0a10', { p: [head.x + Math.cos(head.h) * 0.28 - Math.sin(head.h) * 0.22, 0.5, head.z + Math.sin(head.h) * 0.28 + Math.cos(head.h) * 0.22] }));
+      B.deco(B.mesh('ball', 0.12, 0.12, 0.12, '#1a0a10', { p: [head.x + Math.cos(head.h) * 0.28 + Math.sin(head.h) * 0.22, 0.5, head.z + Math.sin(head.h) * 0.28 - Math.cos(head.h) * 0.22] }));
+      B.deco(B.mesh('ball', 0.42, 0.16, 0.85, '#d8334a', { p: [tailP.x - Math.cos(tailP.h) * 0.7, 0.2, tailP.z - Math.sin(tailP.h) * 0.7], extra: { emissive: '#ff6a3a', emissiveIntensity: 0.3 } }));
       sam.forEach((p, i) => {
         if (i % 8 !== 0) return;
-        const s = 0.28 + (i % 24 === 0 ? 0.1 : 0);
+        const s = 0.3 + (i % 24 === 0 ? 0.12 : 0);
         B.deco(B.mesh('ball', s, s * 0.85, s, i % 16 === 0 ? '#ffcf6b' : '#d8334a', { p: [p.x, 0.22, p.z], extra: { emissive: '#ff8a3a', emissiveIntensity: 0.25 } }));
       });
     },
@@ -703,7 +756,7 @@ export const newyear = [
     id: 'liondance', name: 'Lion Drums', zh: '醒狮擂鼓', env: 'eve', style: 'ceramic',
     mel: LION, per: 3, bar: 8, tr: 0, timbre: 'marimba', mute: '#8f1a3a', notes: ['#ffcf6b', '#ff8a4a'],
     slack: 4, shape: len => fitLen(lionPath, len, 0.8, 8),
-    cam: { pitch: 0.9, yaw: 0, follow: 18, followPitch: 0.72, axis: true, spin: 0, zoom: 1.14 },
+    cam: { pitch: 0.9, yaw: 0, follow: 16, followPitch: 0.72, axis: true, spin: 0, zoom: 1.08 },
     pad: 3.2,
     dress(B, G, sam) {
       const head = sam[0], tailP = sam[sam.length - 1];
@@ -896,6 +949,57 @@ export const newyear = [
     hit(e, G) {
       if (e.note != null && e.order % 6 === 0) {
         G.fx.burst(e.x, 0.36, e.z, { n: 4, colors: ['#ffe9a8', '#f0c27a', '#fff6de'], speed: 1.4, up: 1.6, size: 0.08, life: 0.5, grav: 1.9 });
+      }
+      if (e.gong) { G.audio.one('gong', 0.26, 0.84, e.x, e.y, e.z); G.fx.firework(e.x, 4.0, e.z, 0.08); }
+    },
+    doneDelay: 3.4,
+  }),
+  songNY({
+    id: 'huadeng', name: 'Lantern Fair', zh: '花灯会', env: 'lunar', style: 'ceramic',
+    mel: HUADENG, per: 3, bar: 8, tr: 0, timbre: 'yangqin', mute: '#a01b2e', notes: ['#ffe9a8', '#ffd27a'],
+    slack: 5, shape: len => fitLen(lanternFair, len, 7, 16),
+    cam: { pitch: 0.9, yaw: 0, follow: 13, followPitch: 0.72, radial: [0, 0], zoom: 0.88 },
+    pad: 3.5,
+    dress(B, G, sam, pts, lv) {
+      const b = pathBox(pts);
+      lanternTower(B, 0, 0);
+      for (let i = 0; i < 8; i++) {
+        const a = -PI / 2 + i / 8 * TAU, rr = Math.max(b.w, b.d) * 0.28;
+        lv.lamps.push(lanternMesh(B, b.cx + Math.cos(a) * rr, b.cz + Math.sin(a) * rr, 0.78 + (i % 2) * 0.1, 0.42));
+      }
+      lv.lamps.push(lanternMesh(B, b.x0 - 1.55, b.cz, 0.9, 0.5));
+      lv.lamps.push(lanternMesh(B, b.x1 + 1.55, b.cz, 0.9, 0.5));
+    },
+    after(B, G, sam, lv) { pearlFinish(B, G, sam, lv, { tint: '#ffe27a' }); },
+    hit(e, G, lv) {
+      if (e.note != null && e.order % 6 === 0) {
+        G.fx.burst(e.x, 0.4, e.z, { n: 5, colors: ['#ffd27a', '#ff8a4a', '#fff3d0'], speed: 1.5, up: 1.8, size: 0.08, life: 0.55, grav: 2.0 });
+        G.audio.one('fengling', 0.1, 1.0 + (e.note % 4) * 0.03, e.x, e.y, e.z);
+      }
+      if (e.chord) lightLamps(lv.lamps || [], 1.15);
+      if (e.gong) { G.audio.one('gong', 0.26, 0.84, e.x, e.y, e.z); G.fx.firework(e.x, 4.0, e.z, 0.08); }
+    },
+    doneDelay: 3.4,
+  }),
+  songNY({
+    id: 'niangao', name: 'Nian Gao', zh: '年糕步步高', env: 'eve', style: 'ceramic',
+    mel: NIANGAO, per: 3, bar: 8, tr: 0, timbre: 'erhu', mute: '#8f1a3a', notes: ['#ffe9a8', '#f3e0b0'],
+    slack: 5, shape: len => fitLen(nianGaoStack, len, 7, 16),
+    cam: { pitch: 0.9, yaw: 0, follow: 13, followPitch: 0.72, radial: [0, 0], zoom: 0.88 },
+    pad: 3.4,
+    dress(B, G, sam, pts, lv) {
+      const b = pathBox(pts);
+      nianGaoCake(B, 0, 0, 1.25);
+      nianGaoCake(B, b.cx - 1.7, b.cz - 1.2, 0.72);
+      nianGaoCake(B, b.cx + 1.6, b.cz + 1.15, 0.68);
+      coinMesh(B, b.cx, b.cz + 1.95, 0.9);
+      lv.lamps.push(lanternMesh(B, b.x0 - 1.55, b.cz, 0.84, 0.5));
+      lv.lamps.push(lanternMesh(B, b.x1 + 1.55, b.cz, 0.84, 0.5));
+    },
+    after(B, G, sam, lv) { pearlFinish(B, G, sam, lv, { tint: '#f3e0b0' }); },
+    hit(e, G) {
+      if (e.note != null && e.order % 6 === 0) {
+        G.fx.burst(e.x, 0.42, e.z, { n: 4, colors: ['#fff6de', '#ffe9a8', '#f3e0b0'], speed: 1.2, up: 1.9, size: 0.09, life: 0.6, grav: 1.4 });
       }
       if (e.gong) { G.audio.one('gong', 0.26, 0.84, e.x, e.y, e.z); G.fx.firework(e.x, 4.0, e.z, 0.08); }
     },
